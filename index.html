@@ -1,0 +1,3371 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>팔마고등학교 3D 캠퍼스 가이드</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <style>
+    :root {
+      --bg-glass: rgba(255, 255, 255, 0.90);
+      --bg-glass-strong: rgba(255, 255, 255, 0.96);
+      --border-soft: rgba(15, 23, 42, 0.09);
+      --text-main: #0F172A;
+      --text-sub: #475569;
+      --text-muted: #64748B;
+      --primary: #2563EB;
+      --primary-hover: #1D4ED8;
+      --primary-soft: #EFF6FF;
+      --accent: #10B981;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.08);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.12);
+      --shadow-lg: 0 14px 36px rgba(15, 23, 42, 0.16);
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+
+      /* Category Colors */
+      --cat-classroom: #F59E0B;
+      --cat-faculty: #10B981;
+      --cat-special: #0EA5E9;
+      --cat-dining: #EF4444;
+      --cat-lounge: #8B5CF6;
+      --cat-restroom: #14B8A6;
+      --cat-outdoor: #22C55E;
+      --cat-utility: #64748B;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      background: #DCEEFF;
+      color: var(--text-main);
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      touch-action: none;
+      cursor: grab;
+    }
+    #canvas-container.dragging {
+      cursor: grabbing;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Loading overlay */
+    #loading-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: linear-gradient(155deg, #EFF6FF 0%, #F8FAFC 60%, #E0F2FE 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      transition: opacity 0.4s ease, visibility 0.4s ease;
+    }
+    #loading-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .loader-badge {
+      width: 60px;
+      height: 60px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #2563EB, #0EA5E9);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      box-shadow: 0 12px 28px rgba(37, 99, 235, 0.28);
+      animation: floatY 1.6s ease-in-out infinite;
+    }
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    .loader-title {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #0F172A;
+    }
+    .loader-sub {
+      font-size: 13px;
+      color: #64748B;
+    }
+
+    /* Top Left Panel (Brand + Search + Route) */
+    .top-left-hud {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      left: max(14px, env(safe-area-inset-left));
+      z-index: 30;
+      width: 348px;
+      max-width: calc(100vw - 82px);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .top-left-hud > * {
+      pointer-events: auto;
+    }
+
+    .brand-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-glass-strong);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 9px 12px;
+      box-shadow: var(--shadow-md);
+    }
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563EB, #0EA5E9);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      flex-shrink: 0;
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
+    }
+    .brand-text {
+      min-width: 0;
+    }
+    .brand-title {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+      margin-top: 1px;
+    }
+    .brand-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .icon-btn {
+      height: 32px;
+      padding: 0 10px;
+      border: 1px solid var(--border-soft);
+      background: #F8FAFC;
+      color: var(--text-main);
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: all 0.16s ease;
+      font-family: inherit;
+    }
+    .icon-btn:hover {
+      background: #EFF6FF;
+      border-color: rgba(37, 99, 235, 0.3);
+      color: var(--primary);
+    }
+    .icon-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* Search & Route Card */
+    .panel-card {
+      background: var(--bg-glass-strong);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+
+    .search-box-wrap {
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .search-input {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-main);
+      font-family: inherit;
+      min-width: 0;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .search-input::placeholder {
+      color: #94A3B8;
+    }
+    .clear-btn {
+      width: 22px;
+      height: 22px;
+      border: none;
+      border-radius: 50%;
+      background: #E2E8F0;
+      color: #475569;
+      font-size: 12px;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .clear-btn.visible {
+      display: flex;
+    }
+
+    /* Quick Category Chips */
+    .quick-chips {
+      display: flex;
+      gap: 5px;
+      padding: 0 10px 9px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .quick-chips::-webkit-scrollbar { display: none; }
+    .chip {
+      flex-shrink: 0;
+      border: 1px solid var(--border-soft);
+      background: #F8FAFC;
+      color: #334155;
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s ease;
+      font-family: inherit;
+    }
+    .chip:hover {
+      background: #EFF6FF;
+      border-color: rgba(37, 99, 235, 0.25);
+      color: var(--primary);
+    }
+    .chip.active {
+      background: #0F172A;
+      color: #fff;
+      border-color: #0F172A;
+    }
+    .chip-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* Search Dropdown Results */
+    .search-results {
+      max-height: 230px;
+      overflow-y: auto;
+      border-top: 1px solid var(--border-soft);
+      display: none;
+      touch-action: pan-y;
+    }
+    .search-results.open {
+      display: block;
+    }
+    .result-item {
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.04);
+      transition: background 0.12s;
+    }
+    .result-item:last-child { border-bottom: none; }
+    .result-item:hover { background: #F1F5F9; }
+    .result-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .result-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .result-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .result-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .result-go {
+      border: none;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      flex-shrink: 0;
+      font-family: inherit;
+    }
+    .result-go:hover {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    /* Route Planner Drawer */
+    .route-panel {
+      display: none;
+      padding: 10px 11px;
+      gap: 8px;
+      flex-direction: column;
+    }
+    .route-panel.open {
+      display: flex;
+    }
+    .route-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .route-badge {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .route-badge.start { background: #10B981; }
+    .route-badge.end { background: #EF4444; }
+    .route-select {
+      flex: 1;
+      height: 34px;
+      border: 1px solid #CBD5E1;
+      border-radius: 9px;
+      background: #fff;
+      padding: 0 9px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-main);
+      font-family: inherit;
+      outline: none;
+      min-width: 0;
+    }
+    .route-select:focus {
+      border-color: var(--primary);
+    }
+    .route-btns {
+      display: flex;
+      gap: 6px;
+      margin-top: 2px;
+    }
+    .btn-primary {
+      flex: 1;
+      height: 35px;
+      border: none;
+      border-radius: 9px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background 0.15s;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary {
+      height: 35px;
+      padding: 0 11px;
+      border: 1px solid #CBD5E1;
+      border-radius: 9px;
+      background: #fff;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .btn-secondary:hover { background: #F8FAFC; }
+
+    /* Active Route Status Banner */
+    .route-status {
+      display: none;
+      padding: 10px 12px;
+      background: linear-gradient(135deg, #1E3A8A, #2563EB);
+      color: #fff;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-md);
+      flex-direction: column;
+      gap: 7px;
+    }
+    .route-status.active {
+      display: flex;
+    }
+    .route-status-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .route-path-title {
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+    .route-path-sub {
+      font-size: 11.5px;
+      color: rgba(255, 255, 255, 0.86);
+      margin-top: 2px;
+    }
+    .route-close {
+      border: none;
+      background: rgba(255, 255, 255, 0.18);
+      color: #fff;
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+    .route-status-actions {
+      display: flex;
+      gap: 6px;
+    }
+    .route-action-btn {
+      flex: 1;
+      height: 30px;
+      border: none;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.18);
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s;
+    }
+    .route-action-btn:hover { background: rgba(255, 255, 255, 0.28); }
+    .route-action-btn.highlight {
+      background: #34D399;
+      color: #064E3B;
+    }
+
+    /* Right Side Floor Selector + View Mode */
+    .right-hud {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      right: max(14px, env(safe-area-inset-right));
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    .floor-stack {
+      background: var(--bg-glass-strong);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 5px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .floor-btn {
+      width: 44px;
+      height: 34px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s ease;
+      position: relative;
+    }
+    .floor-btn:hover {
+      background: #EFF6FF;
+      color: var(--primary);
+    }
+    .floor-btn.active {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.3);
+    }
+    .floor-btn.has-route::after {
+      content: '';
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #10B981;
+      border: 1.5px solid #fff;
+    }
+    .floor-divider {
+      height: 1px;
+      background: var(--border-soft);
+      margin: 2px 4px;
+    }
+    .mode-pill-btn {
+      width: 44px;
+      height: 36px;
+      border: none;
+      border-radius: 9px;
+      background: #F1F5F9;
+      color: var(--text-main);
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.1;
+      transition: all 0.15s;
+    }
+    .mode-pill-btn.active {
+      background: #0F172A;
+      color: #fff;
+    }
+
+    /* Legend Popover */
+    .legend-card {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      right: 70px;
+      z-index: 32;
+      background: var(--bg-glass-strong);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      box-shadow: var(--shadow-lg);
+      width: 215px;
+      display: none;
+    }
+    .legend-card.open { display: block; }
+    .legend-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      margin-bottom: 8px;
+      color: var(--text-main);
+    }
+    .legend-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+    }
+    .legend-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      flex-shrink: 0;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.08);
+    }
+
+    /* Proximity Toast (Pokemon GO style) */
+    .proximity-toast {
+      position: fixed;
+      bottom: max(116px, calc(env(safe-area-inset-bottom) + 106px));
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      z-index: 28;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(12px);
+      color: #fff;
+      border-radius: 999px;
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.24s ease;
+      max-width: calc(100vw - 32px);
+      white-space: nowrap;
+    }
+    .proximity-toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+      cursor: pointer;
+    }
+    .proximity-pulse {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #34D399;
+      box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.28);
+      flex-shrink: 0;
+    }
+
+    /* Portal / Floor Transition Prompt */
+    .portal-prompt {
+      position: fixed;
+      bottom: max(160px, calc(env(safe-area-inset-bottom) + 150px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 34;
+      background: var(--bg-glass-strong);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(37, 99, 235, 0.25);
+      border-radius: var(--radius-md);
+      padding: 8px 12px;
+      box-shadow: var(--shadow-lg);
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+    .portal-prompt.visible { display: flex; }
+    .portal-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+    .portal-btn {
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .portal-btn:hover { background: var(--primary-hover); }
+
+    /* Facility Detail Card */
+    .facility-card {
+      position: fixed;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      z-index: 35;
+      width: 370px;
+      max-width: calc(100vw - 28px);
+      background: var(--bg-glass-strong);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: all 0.22s ease;
+    }
+    .facility-card.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+    .fac-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .fac-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .fac-icon-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .fac-badges {
+      display: flex;
+      gap: 5px;
+      margin-bottom: 3px;
+    }
+    .fac-badge {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #F1F5F9;
+      color: #334155;
+    }
+    .fac-name {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .fac-close {
+      width: 28px;
+      height: 28px;
+      border: none;
+      border-radius: 8px;
+      background: #F1F5F9;
+      color: #475569;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    .fac-desc {
+      font-size: 12.5px;
+      color: var(--text-sub);
+      margin: 9px 0 12px;
+      line-height: 1.45;
+    }
+    .fac-actions {
+      display: flex;
+      gap: 7px;
+    }
+
+    /* Bottom Right Camera / Control Helper */
+    .bottom-right-controls {
+      position: fixed;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      right: max(14px, env(safe-area-inset-right));
+      z-index: 29;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 7px;
+    }
+    .cam-btn-row {
+      display: flex;
+      gap: 5px;
+      background: var(--bg-glass-strong);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 4px;
+      box-shadow: var(--shadow-md);
+    }
+    .cam-btn {
+      width: 36px;
+      height: 36px;
+      border: none;
+      border-radius: 8px;
+      background: #F8FAFC;
+      color: var(--text-main);
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.14s;
+    }
+    .cam-btn:hover {
+      background: #EFF6FF;
+      color: var(--primary);
+    }
+    .cam-btn:active {
+      transform: scale(0.94);
+    }
+    .pc-hint {
+      background: rgba(15, 23, 42, 0.72);
+      color: #F8FAFC;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+      letter-spacing: -0.01em;
+    }
+
+    /* Opaque Gray Virtual Joystick (Mobile & Toggleable on PC) */
+    .joystick-zone {
+      position: fixed;
+      bottom: max(22px, calc(env(safe-area-inset-bottom) + 14px));
+      left: max(20px, calc(env(safe-area-inset-left) + 12px));
+      z-index: 31;
+      width: 126px;
+      height: 126px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+    .joystick-zone.visible {
+      display: flex;
+    }
+    .joystick-base {
+      width: 116px;
+      height: 116px;
+      border-radius: 50%;
+      /* Opaque gray as explicitly requested */
+      background: #9CA3AF;
+      border: 4px solid #6B7280;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.28), inset 0 4px 10px rgba(0, 0, 0, 0.18);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+    .joystick-dir {
+      position: absolute;
+      font-size: 10px;
+      font-weight: 900;
+      color: #E5E7EB;
+      pointer-events: none;
+      line-height: 1;
+    }
+    .joystick-dir.up { top: 8px; }
+    .joystick-dir.down { bottom: 8px; }
+    .joystick-dir.left { left: 9px; }
+    .joystick-dir.right { right: 9px; }
+    .joystick-knob {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: #4B5563;
+      border: 3px solid #D1D5DB;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      position: absolute;
+      transform: translate(0px, 0px);
+      pointer-events: none;
+      transition: background 0.1s;
+    }
+    .joystick-zone.active .joystick-knob {
+      background: #374151;
+    }
+
+    /* Current Location Pill */
+    .loc-status-pill {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      background: var(--bg-glass-strong);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-soft);
+      border-radius: 999px;
+      padding: 6px 14px;
+      box-shadow: var(--shadow-sm);
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .loc-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #2563EB;
+    }
+
+    /* Mobile Responsive Layout */
+    @media (max-width: 900px), (pointer: coarse) {
+      .joystick-zone {
+        display: flex;
+      }
+      .pc-hint {
+        display: none;
+      }
+    }
+    @media (max-width: 768px) {
+      .top-left-hud {
+        top: max(10px, env(safe-area-inset-top));
+        left: max(10px, env(safe-area-inset-left));
+        width: calc(100vw - 70px);
+        max-width: 318px;
+        gap: 6px;
+      }
+      .brand-bar {
+        padding: 7px 9px;
+        gap: 6px;
+      }
+      .brand-icon {
+        width: 30px;
+        height: 30px;
+        font-size: 15px;
+      }
+      .brand-title {
+        font-size: 13.5px;
+      }
+      .icon-btn {
+        height: 29px;
+        padding: 0 8px;
+        font-size: 11.5px;
+      }
+      .right-hud {
+        top: max(10px, env(safe-area-inset-top));
+        right: max(10px, env(safe-area-inset-right));
+      }
+      .floor-stack {
+        padding: 4px;
+        gap: 2px;
+      }
+      .floor-btn {
+        width: 38px;
+        height: 29px;
+        font-size: 11.5px;
+      }
+      .mode-pill-btn {
+        width: 38px;
+        height: 32px;
+        font-size: 10px;
+      }
+      .loc-status-pill {
+        display: none;
+      }
+      .brand-sub {
+        display: none;
+      }
+      .facility-card {
+        bottom: max(16px, env(safe-area-inset-bottom));
+        width: calc(100vw - 24px);
+      }
+      .proximity-toast {
+        bottom: max(160px, calc(env(safe-area-inset-bottom) + 148px));
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Loading Overlay -->
+  <div id="loading-screen">
+    <div class="loader-badge">🏫</div>
+    <div class="loader-title">팔마고등학교 3D 캠퍼스</div>
+    <div class="loader-sub">6개 층 시설 및 3인칭 체험 공간을 불러오는 중...</div>
+  </div>
+
+  <!-- 3D Viewport -->
+  <div id="canvas-container"></div>
+
+  <!-- Center Location Pill (Desktop) -->
+  <div class="loc-status-pill" id="loc-pill">
+    <span class="loc-dot"></span>
+    <span id="loc-pill-text">1층 · 정문 앞 광장</span>
+  </div>
+
+  <!-- Top Left HUD: Brand + Search + Route Planner -->
+  <div class="top-left-hud">
+    <div class="brand-bar">
+      <div class="brand-left">
+        <div class="brand-icon">🏫</div>
+        <div class="brand-text">
+          <div class="brand-title">팔마고 3D 길안내</div>
+          <div class="brand-sub">3인칭 캠퍼스 체험 · 1F~6F</div>
+        </div>
+      </div>
+      <div class="brand-actions">
+        <button class="icon-btn" id="btn-toggle-route" title="출발지·도착지 길찾기">🧭 길찾기</button>
+        <button class="icon-btn" id="btn-toggle-legend" title="색상 범례">🎨</button>
+      </div>
+    </div>
+
+    <!-- Search Card -->
+    <div class="panel-card" id="search-card">
+      <div class="search-box-wrap">
+        <span>🔍</span>
+        <input
+          type="text"
+          id="search-input"
+          class="search-input"
+          placeholder="시설 검색 (예: 주차장, 급식실, 체육관, 1-1)"
+          autocomplete="off"
+        />
+        <button class="clear-btn" id="search-clear" title="지우기">✕</button>
+      </div>
+      <div class="quick-chips" id="quick-chips">
+        <button class="chip" data-filter="all">전체</button>
+        <button class="chip" data-filter="outdoor"><span class="chip-dot" style="background:var(--cat-outdoor)"></span>외부·주차</button>
+        <button class="chip" data-filter="classroom"><span class="chip-dot" style="background:var(--cat-classroom)"></span>교실</button>
+        <button class="chip" data-filter="faculty"><span class="chip-dot" style="background:var(--cat-faculty)"></span>교무·행정</button>
+        <button class="chip" data-filter="special"><span class="chip-dot" style="background:var(--cat-special)"></span>특별·체육</button>
+        <button class="chip" data-filter="dining"><span class="chip-dot" style="background:var(--cat-dining)"></span>급식·보건</button>
+        <button class="chip" data-filter="lounge"><span class="chip-dot" style="background:var(--cat-lounge)"></span>휴게·자치</button>
+        <button class="chip" data-filter="restroom"><span class="chip-dot" style="background:var(--cat-restroom)"></span>화장실</button>
+      </div>
+      <div class="search-results" id="search-results"></div>
+    </div>
+
+    <!-- Route Planner Card -->
+    <div class="panel-card route-panel" id="route-panel">
+      <div class="route-row">
+        <span class="route-badge start">출</span>
+        <select id="route-start" class="route-select"></select>
+      </div>
+      <div class="route-row">
+        <span class="route-badge end">도</span>
+        <select id="route-end" class="route-select"></select>
+        <button class="btn-secondary" id="btn-swap-route" title="출발·도착 바꾸기" style="height:34px;padding:0 9px;">⇅</button>
+      </div>
+      <div class="route-btns">
+        <button class="btn-primary" id="btn-find-route">✨ 최적 경로 안내</button>
+        <button class="btn-secondary" id="btn-clear-route">초기화</button>
+      </div>
+    </div>
+
+    <!-- Active Route Banner -->
+    <div class="route-status" id="route-status">
+      <div class="route-status-top">
+        <div>
+          <div class="route-path-title" id="route-title">정문 → 급식실</div>
+          <div class="route-path-sub" id="route-meta">약 54m · 1층 → 2층</div>
+        </div>
+        <button class="route-close" id="btn-stop-route" title="안내 종료">✕</button>
+      </div>
+      <div class="route-status-actions">
+        <button class="route-action-btn highlight" id="btn-autowalk">🚶 경로 따라 걷기</button>
+        <button class="route-action-btn" id="btn-route-overview">🗺️ 전체 경로 보기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right HUD: Floor Selector + View Mode -->
+  <div class="right-hud">
+    <div class="floor-stack" id="floor-stack">
+      <button class="floor-btn" data-floor="6">6F</button>
+      <button class="floor-btn" data-floor="5">5F</button>
+      <button class="floor-btn" data-floor="4">4F</button>
+      <button class="floor-btn" data-floor="3">3F</button>
+      <button class="floor-btn" data-floor="2">2F</button>
+      <button class="floor-btn active" data-floor="1">1F</button>
+      <div class="floor-divider"></div>
+      <button class="mode-pill-btn" id="btn-view-mode" title="3인칭 체험 / 전체 건물 조감도 전환">
+        <span id="view-mode-icon">🏢</span>
+        <span id="view-mode-text">전체</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Color Category Legend -->
+  <div class="legend-card" id="legend-card">
+    <div class="legend-title">🎨 카테고리별 시설 색상</div>
+    <div class="legend-grid">
+      <div class="legend-row"><span class="legend-swatch" style="background:#F59E0B"></span>교실 · 선택교과 · 프런티어</div>
+      <div class="legend-row"><span class="legend-swatch" style="background:#10B981"></span>교무실 · 행정실 · 상담·지원</div>
+      <div class="legend-row"><span class="legend-swatch" style="background:#0EA5E9"></span>체육관 · 과학·음악·미술·AI</div>
+      <div class="legend-row"><span class="legend-swatch" style="background:#EF4444"></span>급식실 · 보건실</div>
+      <div class="legend-row"><span class="legend-swatch" style="background:#8B5CF6"></span>휴게공간 · 라온/가온 · 자치</div>
+      <div class="legend-row"><span class="legend-swatch" style="background:#14B8A6"></span>화장실 · 샤워실</div>
+      <div class="legend-row"><span class="legend-swatch" style="background:#22C55E"></span>정문 · 주차장 · 운동장</div>
+      <div class="legend-row"><span class="legend-swatch" style="background:#94A3B8"></span>설비 · 창고 · 문서고</div>
+    </div>
+  </div>
+
+  <!-- Floor Portal Prompt (when standing near stairs/elevator) -->
+  <div class="portal-prompt" id="portal-prompt">
+    <span class="portal-label" id="portal-label">🛗 승강기</span>
+    <button class="portal-btn" id="portal-down">▼ 아래층</button>
+    <button class="portal-btn" id="portal-up">▲ 위층</button>
+  </div>
+
+  <!-- Pokemon GO-style Proximity Toast -->
+  <div class="proximity-toast" id="proximity-toast">
+    <span class="proximity-pulse"></span>
+    <span id="proximity-text">정문 근처</span>
+  </div>
+
+  <!-- Facility Detail Card -->
+  <div class="facility-card" id="facility-card">
+    <div class="fac-header">
+      <div class="fac-title-wrap">
+        <div class="fac-icon-box" id="fac-icon">🏫</div>
+        <div>
+          <div class="fac-badges">
+            <span class="fac-badge" id="fac-floor">1층</span>
+            <span class="fac-badge" id="fac-cat">외부 시설</span>
+          </div>
+          <div class="fac-name" id="fac-name">팔마고등학교 정문</div>
+        </div>
+      </div>
+      <button class="fac-close" id="fac-close">✕</button>
+    </div>
+    <div class="fac-desc" id="fac-desc">방문자 및 학생이 등교하는 정문입니다.</div>
+    <div class="fac-actions">
+      <button class="btn-primary" id="fac-btn-nav">🧭 현재 위치에서 길안내</button>
+      <button class="btn-secondary" id="fac-btn-start">🚩 출발지</button>
+      <button class="btn-secondary" id="fac-btn-tp">📍 이동</button>
+    </div>
+  </div>
+
+  <!-- Opaque Gray Virtual Joystick -->
+  <div class="joystick-zone" id="joystick-zone" aria-label="캐릭터 이동 가상 조이스틱">
+    <div class="joystick-base" id="joystick-base">
+      <span class="joystick-dir up">▲</span>
+      <span class="joystick-dir down">▼</span>
+      <span class="joystick-dir left">◀</span>
+      <span class="joystick-dir right">▶</span>
+      <div class="joystick-knob" id="joystick-knob"></div>
+    </div>
+  </div>
+
+  <!-- Bottom Right Camera Controls -->
+  <div class="bottom-right-controls">
+    <div class="cam-btn-row">
+      <button class="cam-btn" id="btn-cam-left" title="시점 왼쪽 회전 (Q)">⟲</button>
+      <button class="cam-btn" id="btn-cam-right" title="시점 오른쪽 회전 (E)">⟳</button>
+      <button class="cam-btn" id="btn-cam-reset" title="캐릭터 시점 정렬">🎯</button>
+      <button class="cam-btn" id="btn-toggle-joy" title="가상 조이스틱 표시/숨김">🕹️</button>
+    </div>
+    <div class="pc-hint">WASD / 방향키 이동 · 마우스 드래그 시점 회전 · 휠 줌</div>
+  </div>
+
+  <!-- Load Three.js with automatic CDN fallback -->
+  <script>
+    (function loadThree() {
+      const urls = [
+        'https://cdn.jsdelivr.net/npm/three@0.145.0/build/three.min.js',
+        'https://unpkg.com/three@0.145.0/build/three.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'
+      ];
+      let idx = 0;
+      function tryNext() {
+        if (idx >= urls.length) {
+          document.querySelector('.loader-sub').textContent = '3D 엔진 로드에 실패했습니다. 인터넷 연결을 확인해주세요.';
+          return;
+        }
+        const s = document.createElement('script');
+        s.src = urls[idx++];
+        s.onload = () => { if (window.THREE && window.initPalmaApp) window.initPalmaApp(); };
+        s.onerror = tryNext;
+        document.head.appendChild(s);
+      }
+      tryNext();
+    })();
+  </script>
+
+  <script>
+    window.initPalmaApp = function () {
+      'use strict';
+
+      /* =====================================================================
+       * 1. CONSTANTS, CATEGORIES & PALMA HIGH SCHOOL 6-FLOOR DATA (2026 PDF)
+       * ===================================================================== */
+      const FLOOR_H = 4.4;
+      const WALL_H = 1.65;
+      const PLAYER_RADIUS = 0.65;
+      const PLAYER_SPEED = 11.5;
+
+      const CATEGORIES = {
+        classroom: { label: '교실·학습', color: 0xF59E0B, floorColor: 0xFDE68A, wallTint: 0xFFFBEB, hex: '#F59E0B', icon: '🏫' },
+        faculty:   { label: '교무·행정', color: 0x10B981, floorColor: 0xA7F3D0, wallTint: 0xECFDF5, hex: '#10B981', icon: '👩‍🏫' },
+        special:   { label: '특별·예체능', color: 0x0EA5E9, floorColor: 0xBAE6FD, wallTint: 0xF0F9FF, hex: '#0EA5E9', icon: '🔬' },
+        dining:    { label: '급식·보건', color: 0xEF4444, floorColor: 0xFECACA, wallTint: 0xFEF2F2, hex: '#EF4444', icon: '🍽️' },
+        lounge:    { label: '휴게·자치', color: 0x8B5CF6, floorColor: 0xDDD6FE, wallTint: 0xF5F3FF, hex: '#8B5CF6', icon: '✨' },
+        restroom:  { label: '화장실·샤워', color: 0x14B8A6, floorColor: 0x99F6E4, wallTint: 0xF0FDFA, hex: '#14B8A6', icon: '🚻' },
+        outdoor:   { label: '외부·교통', color: 0x22C55E, floorColor: 0xBBF7D0, wallTint: 0xF0FDF4, hex: '#22C55E', icon: '🌳' },
+        utility:   { label: '설비·기타', color: 0x64748B, floorColor: 0xCBD5E1, wallTint: 0xF1F5F9, hex: '#64748B', icon: '⚙️' }
+      };
+
+      // Door sides: 'N' (-z), 'S' (+z), 'W' (-x), 'E' (+x), 'NONE' (open plaza/outdoor)
+      // All coordinates carefully aligned to 2026. 학교시설 배치도 + CAD + Lego models
+      // Note: Stairs (계단) are built structurally & used in pathfinding, NOT included in searchable facilities!
+      const ROOMS = [
+        // ================= OUTDOOR / CAMPUS (Floor 1 exterior) =================
+        { id: 'main_gate', name: '정문', short: '정문', floor: 1, cat: 'outdoor', icon: '🚩',
+          x: 10, z: 39, w: 8, d: 4, door: 'NONE', outdoor: true,
+          desc: '팔마고등학교 정문입니다. 차량 및 보행자 주 진입로로 주차장과 1층 현관으로 이어집니다.' },
+        { id: 'parking', name: '주차장', short: '주차장', floor: 1, cat: 'outdoor', icon: '🅿️',
+          x: -10, z: 30, w: 24, d: 11, door: 'NONE', outdoor: true,
+          desc: '학부모, 교직원 및 외부 방문객을 위한 학교 전면 주차장입니다.' },
+        { id: 'playground', name: '운동장·농구장', short: '농구장', floor: 1, cat: 'outdoor', icon: '🏀',
+          x: 28, z: 29, w: 16, d: 13, door: 'NONE', outdoor: true,
+          desc: '야외 농구 코트와 체육 활동이 이루어지는 공간입니다.' },
+        { id: 'entrance_1f', name: '본관 주출입문 (1층 현관)', short: '1층 현관', floor: 1, cat: 'outdoor', icon: '🚪',
+          x: -4, z: 16.5, w: 7, d: 3.5, door: 'NONE', outdoor: true,
+          desc: '팔마고 본관 1층 중앙 출입문입니다. 안내판(현위치)과 승강기 및 각 층 로비로 바로 연결됩니다.' },
+
+        // ================= 1층 (1F) =================
+        { id: 'f1_library', name: '도서실', short: '도서실', floor: 1, cat: 'special', icon: '📚',
+          x: -26.5, z: -1, w: 7, d: 7, door: 'S',
+          desc: '학생들의 독서와 자기주도학습을 위한 1층 도서실입니다.' },
+        { id: 'f1_av', name: '시청각실', short: '시청각실', floor: 1, cat: 'special', icon: '🎬',
+          x: -19.5, z: -1, w: 6.6, d: 7, door: 'S',
+          desc: '강연, 영상 시청, 학교 행사 등이 진행되는 1층 시청각실입니다.' },
+        { id: 'f1_art_space', name: '예술 공감터', short: '예술 공감터', floor: 1, cat: 'special', icon: '🎨',
+          x: -22.5, z: 6.5, w: 11, d: 4.5, door: 'E',
+          desc: '학생 예술 작품 전시 및 문화 소통이 이루어지는 1층 개방형 공간입니다.' },
+        { id: 'f1_wc_m', name: '1층 남자화장실', short: '화장실(남)', floor: 1, cat: 'restroom', icon: '🚹',
+          x: -13.8, z: -6.5, w: 4.2, d: 3.8, door: 'E',
+          desc: '1층 서쪽 복도에 위치한 남자화장실입니다.' },
+        { id: 'f1_wc_f', name: '1층 여자화장실', short: '화장실(여)', floor: 1, cat: 'restroom', icon: '🚺',
+          x: -13.8, z: -2.5, w: 4.2, d: 3.8, door: 'E',
+          desc: '1층 서쪽 복도에 위치한 여자화장실입니다.' },
+        { id: 'f1_special_ed1', name: '통합교육지원실 1', short: '통합교육1', floor: 1, cat: 'faculty', icon: '💚',
+          x: -3.5, z: -4.5, w: 7.5, d: 6.5, door: 'W',
+          desc: '맞춤형 학습 및 통합교육을 지원하는 1층 통합교육지원실 1입니다.' },
+        { id: 'f1_control', name: '관리센터', short: '관리센터', floor: 1, cat: 'faculty', icon: '🛡️',
+          x: 1.0, z: 4.5, w: 4.4, d: 5.5, door: 'S',
+          desc: '학교 시설 보안 및 방문객 안내를 담당하는 1층 관리센터입니다.' },
+        { id: 'f1_lounge', name: '1층 휴게 공간', short: '휴게 공간', floor: 1, cat: 'lounge', icon: '☕',
+          x: 8.5, z: 1.5, w: 9.2, d: 11, door: 'S',
+          desc: '학생과 방문객이 편하게 머물 수 있는 1층 중앙 휴게 공간입니다.' },
+        { id: 'f1_elec', name: '전기실', short: '전기실', floor: 1, cat: 'utility', icon: '⚡',
+          x: 16.0, z: -2.5, w: 4.4, d: 7.5, door: 'E',
+          desc: '학교 전력 설비가 위치한 전기실입니다. (관계자 외 출입 제한)' },
+        { id: 'f1_mech', name: '기계실', short: 	'기계실', floor: 1, cat: 'utility', icon: '⚙️',
+          x: 25.5, z: 2.0, w: 7.2, d: 11, door: 'W',
+          desc: '냉난방 및 공조 설비가 위치한 기계실입니다. (관계자 외 출입 제한)' },
+
+        // ================= 2층 (2F) =================
+        { id: 'f2_cafeteria', name: '급식실', short: '급식실', floor: 2, cat: 'dining', icon: '🍽️',
+          x: -23.5, z: -8.5, w: 13, d: 11, door: 'S',
+          desc: '학생과 교직원이 식사하는 2층 급식실입니다. 서쪽 복도를 통해 입장합니다.' },
+        { id: 'f2_vp', name: '교감실', short: '교감실', floor: 2, cat: 'faculty', icon: '👔',
+          x: -26.5, z: 4.5, w: 5.2, d: 6.5, door: 'S',
+          desc: '2층 서쪽에 위치한 교감 선생님 집무실입니다.' },
+        { id: 'f2_staff1', name: '교무실 1 (교무기획·교육과정·교육정보부)', short: '교무실 1', floor: 2, cat: 'faculty', icon: '👩‍🏫',
+          x: -20.5, z: 4.5, w: 6.6, d: 6.5, door: 'S',
+          desc: '교무기획부, 교육과정부, 교육정보부가 위치한 2층 제1교무실입니다.' },
+        { id: 'f2_info', name: '정보실', short: '정보실', floor: 2, cat: 'special', icon: '💻',
+          x: -14.8, z: 1.8, w: 4.2, d: 4.2, door: 'E',
+          desc: '정보화 교육과 컴퓨터 실습이 진행되는 2층 정보실입니다.' },
+        { id: 'f2_wc_wm', name: '2층 서쪽 남자화장실', short: '화장실(남)', floor: 2, cat: 'restroom', icon: '🚹',
+          x: -13.8, z: -7.5, w: 4.2, d: 3.6, door: 'E', desc: '2층 서쪽 복도 남자화장실입니다.' },
+        { id: 'f2_wc_wf', name: '2층 서쪽 여자화장실', short: '화장실(여)', floor: 2, cat: 'restroom', icon: '🚺',
+          x: -13.8, z: -3.7, w: 4.2, d: 3.6, door: 'E', desc: '2층 서쪽 복도 여자화장실입니다.' },
+        { id: 'f2_health', name: '보건실', short: '보건실', floor: 2, cat: 'dining', icon: '🏥',
+          x: -4.5, z: -2.8, w: 6.4, d: 6.4, door: 'W',
+          desc: '응급 처치와 건강 상담을 지원하는 2층 보건실입니다.' },
+        { id: 'f2_admin', name: '행정실', short: '행정실', floor: 2, cat: 'faculty', icon: '📋',
+          x: 0.8, z: 5.0, w: 4.6, d: 6.0, door: 'S',
+          desc: '각종 증명서 발급 및 학교 행정 업무를 처리하는 2층 행정실입니다.' },
+        { id: 'f2_principal', name: '교장실', short: '교장실', floor: 2, cat: 'faculty', icon: '🏛️',
+          x: 5.6, z: 5.0, w: 4.6, d: 6.0, door: 'S',
+          desc: '팔마고등학교 교장 선생님 집무실입니다.' },
+        { id: 'f2_eval', name: '평가관리실', short: '평가관리실', floor: 2, cat: 'faculty', icon: '📝',
+          x: 9.2, z: 5.0, w: 2.5, d: 6.0, door: 'S',
+          desc: '시험 및 학업 성취 평가를 관리하는 평가관리실입니다.' },
+        { id: 'f2_staff2', name: '교무실 2 (교육연구·수리과학·인문사회부)', short: '교무실 2', floor: 2, cat: 'faculty', icon: '👨‍🏫',
+          x: 12.6, z: 5.0, w: 4.2, d: 6.0, door: 'S',
+          desc: '교육연구부, 수리과학부, 인문사회부가 위치한 2층 제2교무실입니다.' },
+        { id: 'f2_wc_em', name: '2층 동쪽 남자화장실', short: '화장실(남)', floor: 2, cat: 'restroom', icon: '🚹',
+          x: 16.0, z: -6.5, w: 4.0, d: 3.6, door: 'E', desc: '2층 동쪽 복도 남자화장실입니다.' },
+        { id: 'f2_wc_ef', name: '2층 동쪽 여자화장실', short: '화장실(여)', floor: 2, cat: 'restroom', icon: '🚺',
+          x: 16.0, z: -2.7, w: 4.0, d: 3.6, door: 'E', desc: '2층 동쪽 복도 여자화장실입니다.' },
+        { id: 'f2_shower_m', name: '샤워실(남)', short: '샤워실(남)', floor: 2, cat: 'restroom', icon: '🚿',
+          x: 25.5, z: -9.5, w: 6.8, d: 3.4, door: 'W', desc: '2층 동쪽 남자 샤워실입니다.' },
+        { id: 'f2_shower_f', name: '샤워실(여)', short: '샤워실(여)', floor: 2, cat: 'restroom', icon: '🚿',
+          x: 25.5, z: -5.9, w: 6.8, d: 3.4, door: 'W', desc: '2층 동쪽 여자 샤워실입니다.' },
+        { id: 'f2_print', name: '인쇄실·문서고', short: '인쇄·문서', floor: 2, cat: 'utility', icon: '🖨️',
+          x: 25.5, z: -1.6, w: 6.8, d: 4.6, door: 'W', desc: '교재 인쇄 및 공문서 보관을 위한 인쇄실·문서고입니다.' },
+        { id: 'f2_broadcast', name: '방송실', short: '방송실', floor: 2, cat: 'special', icon: '🎙️',
+          x: 25.5, z: 4.5, w: 6.8, d: 7.0, door: 'W', desc: '교내 방송 및 오디오·영상 송출을 담당하는 2층 방송실입니다.' },
+
+        // ================= 3층 (3F) =================
+        { id: 'f3_gym', name: '체육관', short: '체육관', floor: 3, cat: 'special', icon: '🏀',
+          x: -23.5, z: -8.0, w: 13.4, d: 12.2, door: 'S', tall: true,
+          desc: '실내 체육 수업, 농구·배구 경기 및 입학식·졸업식 등 학교 행사가 열리는 3층 대강당(체육관)입니다.' },
+        { id: 'f3_ai', name: 'AI-PALMA실', short: 'AI-PALMA실', floor: 3, cat: 'special', icon: '🤖',
+          x: -23.0, z: 4.8, w: 12.0, d: 6.2, door: 'S',
+          desc: '인공지능·소프트웨어 프로젝트와 미래형 수업이 진행되는 AI-PALMA실입니다.' },
+        { id: 'f3_wc_wm', name: '3층 서쪽 남자화장실', short: '화장실(남)', floor: 3, cat: 'restroom', icon: '🚹',
+          x: -13.8, z: -7.5, w: 4.2, d: 3.6, door: 'E', desc: '3층 서쪽 복도 남자화장실입니다.' },
+        { id: 'f3_wc_wf', name: '3층 서쪽 여자화장실', short: '화장실(여)', floor: 3, cat: 'restroom', icon: '🚺',
+          x: -13.8, z: -3.7, w: 4.2, d: 3.6, door: 'E', desc: '3층 서쪽 복도 여자화장실입니다.' },
+        { id: 'f3_elec2', name: '선택교과실 2', short: '선택교과2', floor: 3, cat: 'classroom', icon: '📖',
+          x: -4.6, z: -9.5, w: 6.2, d: 3.8, door: 'W', desc: '고교학점제 선택과목 수업이 이루어지는 선택교과실 2입니다.' },
+        { id: 'f3_elec3', name: '선택교과실 3', short: '선택교과3', floor: 3, cat: 'classroom', icon: '📖',
+          x: -4.6, z: -5.5, w: 6.2, d: 3.8, door: 'W', desc: '고교학점제 선택과목 수업이 이루어지는 선택교과실 3입니다.' },
+        { id: 'f3_art_health', name: '예술건강부·교육혁신부', short: '예술·혁신부', floor: 3, cat: 'faculty', icon: '🌿',
+          x: -4.6, z: -1.2, w: 6.2, d: 4.4, door: 'W', desc: '예술건강부와 교육혁신부 교무실입니다.' },
+        { id: 'f3_wee', name: '위클래스 (Wee Class)', short: '위클래스', floor: 3, cat: 'faculty', icon: '💬',
+          x: 0.4, z: 5.0, w: 3.8, d: 6.0, door: 'S', desc: '학생 심리 상담과 정서 지원을 제공하는 위클래스입니다.' },
+        { id: 'f3_safety', name: '학생생활안전부', short: '생활안전부', floor: 3, cat: 'faculty', icon: '🛡️',
+          x: 4.1, z: 5.0, w: 3.4, d: 6.0, door: 'S', desc: '학생 생활지도 및 안전을 담당하는 학생생활안전부입니다.' },
+        { id: 'f3_career', name: '진로진학상담실', short: '진로진학실', floor: 3, cat: 'faculty', icon: '🧭',
+          x: 7.4, z: 5.0, w: 3.2, d: 6.0, door: 'S', desc: '대입 진학 및 진로 설계 상담을 진행하는 진로진학상담실입니다.' },
+        { id: 'f3_council', name: '학생회실', short: '학생회실', floor: 3, cat: 'lounge', icon: '🗳️',
+          x: 10.5, z: 5.0, w: 2.9, d: 6.0, door: 'S', desc: '팔마고 학생 자치 활동이 이루어지는 학생회실입니다.' },
+        { id: 'f3_committee', name: '운영위원회실', short: '운영위원회', floor: 3, cat: 'lounge', icon: '🤝',
+          x: 13.4, z: 5.0, w: 2.8, d: 6.0, door: 'S', desc: '학교운영위원회 회의가 열리는 공간입니다.' },
+        { id: 'f3_wc_em', name: '3층 동쪽 남자화장실', short: '화장실(남)', floor: 3, cat: 'restroom', icon: '🚹',
+          x: 16.0, z: -6.5, w: 4.0, d: 3.6, door: 'E', desc: '3층 동쪽 복도 남자화장실입니다.' },
+        { id: 'f3_wc_ef', name: '3층 동쪽 여자화장실', short: '화장실(여)', floor: 3, cat: 'restroom', icon: '🚺',
+          x: 16.0, z: -2.7, w: 4.0, d: 3.6, door: 'E', desc: '3층 동쪽 복도 여자화장실입니다.' },
+        { id: 'f3_elec1', name: '선택교과실 1', short: '선택교과1', floor: 3, cat: 'classroom', icon: '📖',
+          x: 25.5, z: -10.0, w: 6.8, d: 4.0, door: 'W', desc: '3층 동쪽 날개에 위치한 선택교과실 1입니다.' },
+        { id: 'f3_special_ed2', name: '통합교육지원실 2', short: '통합교육2', floor: 3, cat: 'faculty', icon: '💚',
+          x: 25.5, z: -5.5, w: 6.8, d: 4.6, door: 'W', desc: '3층 동쪽 통합교육지원실 2입니다.' },
+        { id: 'f3_tech_prep', name: '기술·가정준비실', short: '기가준비실', floor: 3, cat: 'special', icon: '🔧',
+          x: 25.5, z: -1.1, w: 6.8, d: 3.8, door: 'W', desc: '기술·가정 실습 기자재를 준비하는 공간입니다.' },
+        { id: 'f3_tech', name: '기술·가정실', short: '기술·가정실', floor: 3, cat: 'special', icon: '🍳',
+          x: 25.5, z: 4.5, w: 6.8, d: 7.0, door: 'W', desc: '조리 및 기술 공작 실습이 이루어지는 기술·가정실입니다.' },
+
+        // ================= 4층 (4F - 1학년) =================
+        { id: 'f4_c18', name: '1-8 교실', short: '1-8', floor: 4, cat: 'classroom', icon: '🏫',
+          x: -26.0, z: 5.0, w: 6.0, d: 6.0, door: 'S', desc: '1학년 8반 교실입니다.' },
+        { id: 'f4_c17', name: '1-7 교실', short: '1-7', floor: 4, cat: 'classroom', icon: '🏫',
+          x: -19.8, z: 5.0, w: 6.0, d: 6.0, door: 'S', desc: '1학년 7반 교실입니다.' },
+        { id: 'f4_wc_wm', name: '4층 서쪽 남자화장실', short: '화장실(남)', floor: 4, cat: 'restroom', icon: '🚹',
+          x: -13.8, z: -7.5, w: 4.2, d: 3.6, door: 'E', desc: '4층 서쪽 복도 남자화장실입니다.' },
+        { id: 'f4_wc_wf', name: '4층 서쪽 여자화장실', short: '화장실(여)', floor: 4, cat: 'restroom', icon: '🚺',
+          x: -13.8, z: -3.7, w: 4.2, d: 3.6, door: 'E', desc: '4층 서쪽 복도 여자화장실입니다.' },
+        { id: 'f4_piloti', name: '4층 필로티 (후문 출입구)', short: '필로티·후문', floor: 4, cat: 'lounge', icon: '🚪',
+          x: 6.0, z: -15.8, w: 18.0, d: 4.4, door: 'S',
+          desc: '4층 북측에 위치한 필로티 공간 및 후문 연결 출입구입니다.' },
+        { id: 'f4_c15', name: '1-5 교실', short: '1-5', floor: 4, cat: 'classroom', icon: '🏫',
+          x: -4.6, z: -8.6, w: 6.2, d: 3.4, door: 'W', desc: '1학년 5반 교실입니다.' },
+        { id: 'f4_c16', name: '1-6 교실', short: '1-6', floor: 4, cat: 'classroom', icon: '🏫',
+          x: -4.6, z: -5.0, w: 6.2, d: 3.4, door: 'W', desc: '1학년 6반 교실입니다.' },
+        { id: 'f4_rest_f', name: '여직원휴게실', short: '여직원휴게', floor: 4, cat: 'lounge', icon: '🛋️',
+          x: -4.6, z: -1.2, w: 6.2, d: 3.8, door: 'W', desc: '4층 여직원 휴게 공간입니다.' },
+        { id: 'f4_frontier1', name: '프런티어실 Ⅰ', short: '프런티어Ⅰ', floor: 4, cat: 'classroom', icon: '💡',
+          x: 1.5, z: 5.0, w: 5.8, d: 6.0, door: 'S', desc: '1학년 탐구 및 토론 수업이 이루어지는 프런티어실 Ⅰ입니다.' },
+        { id: 'f4_grade1', name: '1학년실', short: '1학년실', floor: 4, cat: 'faculty', icon: '👩‍🏫',
+          x: 7.0, z: 5.0, w: 4.8, d: 6.0, door: 'S', desc: '1학년 담임 및 교과 선생님이 계시는 1학년 교무실입니다.' },
+        { id: 'f4_c11', name: '1-1 교실', short: '1-1', floor: 4, cat: 'classroom', icon: '🏫',
+          x: 12.1, z: 5.0, w: 5.0, d: 6.0, door: 'S', desc: '1학년 1반 교실입니다.' },
+        { id: 'f4_wc_em', name: '4층 동쪽 남자화장실', short: '화장실(남)', floor: 4, cat: 'restroom', icon: '🚹',
+          x: 16.0, z: -6.5, w: 4.0, d: 3.6, door: 'E', desc: '4층 동쪽 복도 남자화장실입니다.' },
+        { id: 'f4_wc_ef', name: '4층 동쪽 여자화장실', short: '화장실(여)', floor: 4, cat: 'restroom', icon: '🚺',
+          x: 16.0, z: -2.7, w: 4.0, d: 3.6, door: 'E', desc: '4층 동쪽 복도 여자화장실입니다.' },
+        { id: 'f4_storage', name: '4층 창고', short: '창고', floor: 4, cat: 'utility', icon: '📦',
+          x: 25.5, z: -14.2, w: 6.8, d: 3.2, door: 'W', desc: '4층 비품 보관 창고입니다.' },
+        { id: 'f4_c14', name: '1-4 교실', short: '1-4', floor: 4, cat: 'classroom', icon: '🏫',
+          x: 25.5, z: -10.0, w: 6.8, d: 4.6, door: 'W', desc: '1학년 4반 교실입니다.' },
+        { id: 'f4_c13', name: '1-3 교실', short: '1-3', floor: 4, cat: 'classroom', icon: '🏫',
+          x: 25.5, z: -5.1, w: 6.8, d: 4.8, door: 'W', desc: '1학년 3반 교실입니다.' },
+        { id: 'f4_rest_m', name: '남직원휴게실', short: '남직원휴게', floor: 4, cat: 'lounge', icon: '🛋️',
+          x: 25.5, z: -0.4, w: 6.8, d: 4.2, door: 'W', desc: '4층 남직원 휴게 공간입니다.' },
+        { id: 'f4_c12', name: '1-2 교실', short: '1-2', floor: 4, cat: 'classroom', icon: '🏫',
+          x: 25.5, z: 4.8, w: 6.8, d: 5.6, door: 'W', desc: '1학년 2반 교실입니다.' },
+
+        // ================= 5층 (5F - 2학년) =================
+        { id: 'f5_art', name: '미술실', short: '미술실', floor: 5, cat: 'special', icon: '🎨',
+          x: -23.0, z: 4.8, w: 12.0, d: 6.4, door: 'S', desc: '회화·조소·디자인 수업이 이루어지는 5층 미술실입니다.' },
+        { id: 'f5_c28', name: '2-8 교실', short: '2-8', floor: 5, cat: 'classroom', icon: '🏫',
+          x: -7.5, z: -15.8, w: 6.8, d: 4.4, door: 'S', desc: '2학년 8반 교실입니다.' },
+        { id: 'f5_c27', name: '2-7 교실', short: '2-7', floor: 5, cat: 'classroom', icon: '🏫',
+          x: -0.5, z: -15.8, w: 6.8, d: 4.4, door: 'S', desc: '2학년 7반 교실입니다.' },
+        { id: 'f5_c26', name: '2-6 교실', short: '2-6', floor: 5, cat: 'classroom', icon: '🏫',
+          x: 6.5, z: -15.8, w: 6.8, d: 4.4, door: 'S', desc: '2학년 6반 교실입니다.' },
+        { id: 'f5_c25', name: '2-5 교실', short: '2-5', floor: 5, cat: 'classroom', icon: '🏫',
+          x: 13.5, z: -15.8, w: 6.8, d: 4.4, door: 'S', desc: '2학년 5반 교실입니다.' },
+        { id: 'f5_wc_wm', name: '5층 서쪽 남자화장실', short: '화장실(남)', floor: 5, cat: 'restroom', icon: '🚹',
+          x: -13.8, z: -7.5, w: 4.2, d: 3.6, door: 'E', desc: '5층 서쪽 복도 남자화장실입니다.' },
+        { id: 'f5_wc_wf', name: '5층 서쪽 여자화장실', short: '화장실(여)', floor: 5, cat: 'restroom', icon: '🚺',
+          x: -13.8, z: -3.7, w: 4.2, d: 3.6, door: 'E', desc: '5층 서쪽 복도 여자화장실입니다.' },
+        { id: 'f5_naon', name: '나온 (5층 휴게·학습)', short: '나온', floor: 5, cat: 'lounge', icon: '✨',
+          x: -4.6, z: -8.6, w: 6.2, d: 3.2, door: 'W', desc: '2학년 학생들을 위한 열린 소통·학습 공간(나온)입니다.' },
+        { id: 'f5_sci_prep1', name: '5층 과학준비실', short: '과학준비실', floor: 5, cat: 'special', icon: '🧪',
+          x: -4.6, z: -5.2, w: 6.2, d: 3.2, door: 'W', desc: '과학실 1 실험 기구와 시약을 관리하는 과학준비실입니다.' },
+        { id: 'f5_sci1', name: '과학실 1', short: '과학실 1', floor: 5, cat: 'special', icon: '🔬',
+          x: -4.6, z: -1.1, w: 6.2, d: 4.6, door: 'W', desc: '물리·화학·생명과학 실험 수업이 이루어지는 과학실 1입니다.' },
+        { id: 'f5_frontier2', name: '프런티어실 Ⅱ', short: '프런티어Ⅱ', floor: 5, cat: 'classroom', icon: '💡',
+          x: 2.5, z: 5.0, w: 7.8, d: 6.0, door: 'S', desc: '2학년 융합·탐구 수업이 진행되는 프런티어실 Ⅱ입니다.' },
+        { id: 'f5_grade2', name: '2학년실', short: '2학년실', floor: 5, cat: 'faculty', icon: '👩‍🏫',
+          x: 10.6, z: 5.0, w: 7.8, d: 6.0, door: 'S', desc: '2학년 담임 및 교과 선생님이 계시는 2학년 교무실입니다.' },
+        { id: 'f5_wc_em', name: '5층 동쪽 남자화장실', short: '화장실(남)', floor: 5, cat: 'restroom', icon: '🚹',
+          x: 16.0, z: -6.5, w: 4.0, d: 3.6, door: 'E', desc: '5층 동쪽 복도 남자화장실입니다.' },
+        { id: 'f5_wc_ef', name: '5층 동쪽 여자화장실', short: '화장실(여)', floor: 5, cat: 'restroom', icon: '🚺',
+          x: 16.0, z: -2.7, w: 4.0, d: 3.6, door: 'E', desc: '5층 동쪽 복도 여자화장실입니다.' },
+        { id: 'f5_c24', name: '2-4 교실', short: '2-4', floor: 5, cat: 'classroom', icon: '🏫',
+          x: 25.5, z: -12.0, w: 6.8, d: 4.4, door: 'W', desc: '2학년 4반 교실입니다.' },
+        { id: 'f5_c23', name: '2-3 교실', short: '2-3', floor: 5, cat: 'classroom', icon: '🏫',
+          x: 25.5, z: -7.2, w: 6.8, d: 4.6, door: 'W', desc: '2학년 3반 교실입니다.' },
+        { id: 'f5_c22', name: '2-2 교실', short: '2-2', floor: 5, cat: 'classroom', icon: '🏫',
+          x: 25.5, z: -2.3, w: 6.8, d: 4.6, door: 'W', desc: '2학년 2반 교실입니다.' },
+        { id: 'f5_gaon', name: '가온 (5층 휴게·학습)', short: '가온', floor: 5, cat: 'lounge', icon: '✨',
+          x: 25.5, z: 1.7, w: 6.8, d: 3.0, door: 'W', desc: '5층 동쪽 휴게 및 자습 공간(가온)입니다.' },
+        { id: 'f5_c21', name: '2-1 교실', short: '2-1', floor: 5, cat: 'classroom', icon: '🏫',
+          x: 25.5, z: 5.8, w: 6.8, d: 4.6, door: 'W', desc: '2학년 1반 교실입니다.' },
+
+        // ================= 6층 (6F - 3학년) =================
+        { id: 'f6_music2', name: '음악실 2', short: '음악실 2', floor: 6, cat: 'special', icon: '🎵',
+          x: -27.2, z: 4.8, w: 4.2, d: 6.4, door: 'S', desc: '개인 및 소규모 연습이 가능한 음악실 2입니다.' },
+        { id: 'f6_music1', name: '음악실 1', short: '음악실 1', floor: 6, cat: 'special', icon: '🎹',
+          x: -21.0, z: 3.8, w: 7.8, d: 4.4, door: 'S', desc: '합창·기악 수업이 진행되는 6층 음악실 1입니다.' },
+        { id: 'f6_music_prep', name: '음악 준비실', short: '음악준비실', floor: 6, cat: 'special', icon: '🎼',
+          x: -21.0, z: 7.2, w: 7.8, d: 2.0, door: 'S', desc: '악기 보관 및 음악 수업 준비 공간입니다.' },
+        { id: 'f6_c38', name: '3-8 교실', short: '3-8', floor: 6, cat: 'classroom', icon: '🏫',
+          x: -7.5, z: -15.8, w: 6.8, d: 4.4, door: 'S', desc: '3학년 8반 교실입니다.' },
+        { id: 'f6_c37', name: '3-7 교실', short: '3-7', floor: 6, cat: 'classroom', icon: '🏫',
+          x: -0.5, z: -15.8, w: 6.8, d: 4.4, door: 'S', desc: '3학년 7반 교실입니다.' },
+        { id: 'f6_c36', name: '3-6 교실', short: '3-6', floor: 6, cat: 'classroom', icon: '🏫',
+          x: 6.5, z: -15.8, w: 6.8, d: 4.4, door: 'S', desc: '3학년 6반 교실입니다.' },
+        { id: 'f6_c35', name: '3-5 교실', short: '3-5', floor: 6, cat: 'classroom', icon: '🏫',
+          x: 13.5, z: -15.8, w: 6.8, d: 4.4, door: 'S', desc: '3학년 5반 교실입니다.' },
+        { id: 'f6_wc_wm', name: '6층 서쪽 남자화장실', short: '화장실(남)', floor: 6, cat: 'restroom', icon: '🚹',
+          x: -13.8, z: -7.5, w: 4.2, d: 3.6, door: 'E', desc: '6층 서쪽 복도 남자화장실입니다.' },
+        { id: 'f6_wc_wf', name: '6층 서쪽 여자화장실', short: '화장실(여)', floor: 6, cat: 'restroom', icon: '🚺',
+          x: -13.8, z: -3.7, w: 4.2, d: 3.6, door: 'E', desc: '6층 서쪽 복도 여자화장실입니다.' },
+        { id: 'f6_raon', name: '라온 (6층 휴게·학습)', short: '라온', floor: 6, cat: 'lounge', icon: '✨',
+          x: -4.6, z: -8.6, w: 6.2, d: 3.2, door: 'W', desc: '3학년 학생들을 위한 휴게·소통 공간(라온)입니다.' },
+        { id: 'f6_sci_prep2', name: '6층 과학준비실', short: '과학준비실', floor: 6, cat: 'special', icon: '🧪',
+          x: -4.6, z: -5.2, w: 6.2, d: 3.2, door: 'W', desc: '과학실 2 실험 기자재 관리 공간입니다.' },
+        { id: 'f6_sci2', name: '과학실 2', short: '과학실 2', floor: 6, cat: 'special', icon: '🔬',
+          x: -4.6, z: -1.1, w: 6.2, d: 4.6, door: 'W', desc: '심화 과학 탐구와 실험 수업이 열리는 과학실 2입니다.' },
+        { id: 'f6_frontier3', name: '프런티어실 Ⅲ', short: '프런티어Ⅲ', floor: 6, cat: 'classroom', icon: '💡',
+          x: 2.5, z: 5.0, w: 7.8, d: 6.0, door: 'S', desc: '3학년 탐구·세미나 수업이 이루어지는 프런티어실 Ⅲ입니다.' },
+        { id: 'f6_grade3', name: '3학년실', short: '3학년실', floor: 6, cat: 'faculty', icon: '👩‍🏫',
+          x: 10.6, z: 5.0, w: 7.8, d: 6.0, door: 'S', desc: '3학년 담임 및 진학 지도 선생님이 계시는 3학년 교무실입니다.' },
+        { id: 'f6_wc_em', name: '6층 동쪽 남자화장실', short: '화장실(남)', floor: 6, cat: 'restroom', icon: '🚹',
+          x: 16.0, z: -6.5, w: 4.0, d: 3.6, door: 'E', desc: '6층 동쪽 복도 남자화장실입니다.' },
+        { id: 'f6_wc_ef', name: '6층 동쪽 여자화장실', short: '화장실(여)', floor: 6, cat: 'restroom', icon: '🚺',
+          x: 16.0, z: -2.7, w: 4.0, d: 3.6, door: 'E', desc: '6층 동쪽 복도 여자화장실입니다.' },
+        { id: 'f6_c34', name: '3-4 교실', short: '3-4', floor: 6, cat: 'classroom', icon: '🏫',
+          x: 25.5, z: -12.0, w: 6.8, d: 4.4, door: 'W', desc: '3학년 4반 교실입니다.' },
+        { id: 'f6_c33', name: '3-3 교실', short: '3-3', floor: 6, cat: 'classroom', icon: '🏫',
+          x: 25.5, z: -7.2, w: 6.8, d: 4.6, door: 'W', desc: '3학년 3반 교실입니다.' },
+        { id: 'f6_c32', name: '3-2 교실', short: '3-2', floor: 6, cat: 'classroom', icon: '🏫',
+          x: 25.5, z: -2.3, w: 6.8, d: 4.6, door: 'W', desc: '3학년 2반 교실입니다.' },
+        { id: 'f6_daon', name: '다온 (6층 휴게·학습)', short: '다온', floor: 6, cat: 'lounge', icon: '✨',
+          x: 25.5, z: 1.7, w: 6.8, d: 3.0, door: 'W', desc: '6층 동쪽 학생 휴게·자습 공간(다온)입니다.' },
+        { id: 'f6_c31', name: '3-1 교실', short: '3-1', floor: 6, cat: 'classroom', icon: '🏫',
+          x: 25.5, z: 5.8, w: 6.8, d: 4.6, door: 'W', desc: '3학년 1반 교실입니다.' }
+      ];
+
+      // Vertical cores (Stairs & Elevator) - used for 3D structure & routing, NOT in facility search!
+      const CORES = [
+        { key: 'elev', name: '승강기', icon: '🛗', x: -4.2, z: 5.2, w: 3.2, d: 3.2, exitX: -4.2, exitZ: 9.8 },
+        { key: 'stair_w', name: '서쪽 계단', icon: '🪜', x: -14.0, z: 6.2, w: 3.4, d: 3.6, exitX: -14.0, exitZ: 9.8 },
+        { key: 'stair_e', name: '동쪽 계단', icon: '🪜', x: 16.2, z: 6.2, w: 3.4, d: 3.6, exitX: 16.2, exitZ: 9.8 }
+      ];
+
+      function getRoomEntryPoint(r) {
+        if (r.outdoor) return { x: r.x, z: r.z, floor: r.floor };
+        const pad = 1.6;
+        if (r.door === 'S') return { x: r.x, z: r.z + r.d / 2 + pad, floor: r.floor };
+        if (r.door === 'N') return { x: r.x, z: r.z - r.d / 2 - pad, floor: r.floor };
+        if (r.door === 'W') return { x: r.x - r.w / 2 - pad, z: r.z, floor: r.floor };
+        if (r.door === 'E') return { x: r.x + r.w / 2 + pad, z: r.z, floor: r.floor };
+        return { x: r.x, z: r.z, floor: r.floor };
+      }
+
+      /* =====================================================================
+       * 2. THREE.JS SCENE, LIGHTING & CAMERA SETUP
+       * ===================================================================== */
+      const container = document.getElementById('canvas-container');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xCDE5FC);
+      scene.fog = new THREE.FogExp2(0xCDE5FC, 0.0032);
+
+      const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.3, 450);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 0.98;
+      container.appendChild(renderer.domElement);
+
+      // Balanced crisp daylight architectural lighting (no blown-out whites)
+      const hemiLight = new THREE.HemisphereLight(0xFFFFFF, 0x94A3B8, 0.54);
+      hemiLight.position.set(0, 60, 0);
+      scene.add(hemiLight);
+
+      const sunLight = new THREE.DirectionalLight(0xFFFBF2, 0.80);
+      sunLight.position.set(42, 72, 48);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 2048;
+      sunLight.shadow.mapSize.height = 2048;
+      sunLight.shadow.camera.near = 10;
+      sunLight.shadow.camera.far = 180;
+      const d = 62;
+      sunLight.shadow.camera.left = -d;
+      sunLight.shadow.camera.right = d;
+      sunLight.shadow.camera.top = d;
+      sunLight.shadow.camera.bottom = -d;
+      sunLight.shadow.bias = -0.0005;
+      scene.add(sunLight);
+
+      const fillLight = new THREE.DirectionalLight(0xBAE6FD, 0.24);
+      fillLight.position.set(-40, 32, -32);
+      scene.add(fillLight);
+
+      /* =====================================================================
+       * 3. MATERIALS & SPRITE LABEL FACTORY
+       * ===================================================================== */
+      const matCache = {};
+      function getMat(color, opts = {}) {
+        const key = color + JSON.stringify(opts);
+        if (!matCache[key]) {
+          matCache[key] = new THREE.MeshStandardMaterial({
+            color,
+            roughness: opts.roughness !== undefined ? opts.roughness : 0.65,
+            metalness: opts.metalness !== undefined ? opts.metalness : 0.05,
+            transparent: !!opts.transparent,
+            opacity: opts.opacity !== undefined ? opts.opacity : 1.0
+          });
+        }
+        return matCache[key];
+      }
+
+      const glassMat = new THREE.MeshStandardMaterial({
+        color: 0xBAE6FD,
+        roughness: 0.15,
+        metalness: 0.1,
+        transparent: true,
+        opacity: 0.42
+      });
+
+      function createLabelSprite(icon, text, catHex, isLandmark = false) {
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        const scale = 2;
+        const fontSize = isLandmark ? 24 : 21;
+        ctx.font = `800 ${fontSize * scale}px Pretendard, "Malgun Gothic", sans-serif`;
+        const labelStr = `${icon} ${text}`;
+        const textW = ctx.measureText(labelStr).width;
+        const padX = 22 * scale;
+        const h = (isLandmark ? 46 : 40) * scale;
+        const w = Math.max(110 * scale, textW + padX * 2);
+
+        canvas.width = w;
+        canvas.height = h + 14 * scale;
+
+        // Shadow & rounded pill
+        const r = h / 2;
+        ctx.save();
+        ctx.shadowColor = 'rgba(15, 23, 42, 0.22)';
+        ctx.shadowBlur = 10 * scale;
+        ctx.shadowOffsetY = 4 * scale;
+        ctx.fillStyle = isLandmark ? '#0F172A' : 'rgba(255, 255, 255, 0.96)';
+        roundRect(ctx, 4, 4, w - 8, h - 8, r);
+        ctx.fill();
+        ctx.restore();
+
+        // Category colored ring border
+        ctx.strokeStyle = catHex;
+        ctx.lineWidth = (isLandmark ? 4 : 3.5) * scale;
+        roundRect(ctx, 4 + 2, 4 + 2, w - 12, h - 12, r - 2);
+        ctx.stroke();
+
+        // Pointer triangle
+        ctx.fillStyle = catHex;
+        ctx.beginPath();
+        ctx.moveTo(w / 2 - 8 * scale, h - 4);
+        ctx.lineTo(w / 2 + 8 * scale, h - 4);
+        ctx.lineTo(w / 2, h + 10 * scale);
+        ctx.closePath();
+        ctx.fill();
+
+        // Text
+        ctx.font = `800 ${fontSize * scale}px Pretendard, "Malgun Gothic", sans-serif`;
+        ctx.fillStyle = isLandmark ? '#FFFFFF' : '#0F172A';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(labelStr, w / 2, h / 2 + 1);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.minFilter = THREE.LinearFilter;
+        const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false });
+        const sprite = new THREE.Sprite(mat);
+        const worldScale = isLandmark ? 0.0155 : 0.0122;
+        const baseW = (w / scale) * worldScale;
+        const baseH = ((h + 14 * scale) / scale) * worldScale;
+        sprite.scale.set(baseW, baseH, 1);
+        sprite.userData.baseScaleX = baseW;
+        sprite.userData.baseScaleY = baseH;
+        sprite.renderOrder = 20;
+        return sprite;
+      }
+
+      function roundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      /* =====================================================================
+       * 4. BUILD CAMPUS ENVIRONMENT, 6 FLOORS & COLLIDERS
+       * ===================================================================== */
+      const floorGroups = {};
+      const floorLabelGroups = {};
+      const floorRingGroups = {};
+      const floorColliders = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
+      const pickableMeshes = [];
+      const roomVisuals = {};
+
+      function addCollider(floor, minX, maxX, minZ, maxZ) {
+        floorColliders[floor].push({ minX, maxX, minZ, maxZ });
+      }
+
+      function addBox(parent, w, h, d, x, y, z, mat, castShadow = true, receiveShadow = true) {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        mesh.position.set(x, y, z);
+        mesh.castShadow = castShadow;
+        mesh.receiveShadow = receiveShadow;
+        parent.add(mesh);
+        return mesh;
+      }
+
+      // Stylized modern tree
+      function addTree(parent, x, y, z, scale = 1.0, floorForCollision = null) {
+        const g = new THREE.Group();
+        g.position.set(x, y, z);
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22 * scale, 0.3 * scale, 1.3 * scale, 7), getMat(0x8D6E63));
+        trunk.position.y = 0.65 * scale;
+        trunk.castShadow = true;
+        g.add(trunk);
+
+        const crown1 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.15 * scale, 0), getMat(0x4ADE80, { roughness: 0.8 }));
+        crown1.position.y = 1.95 * scale;
+        crown1.castShadow = true;
+        g.add(crown1);
+
+        const crown2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.75 * scale, 0), getMat(0x22C55E, { roughness: 0.8 }));
+        crown2.position.set(0.45 * scale, 2.55 * scale, 0.25 * scale);
+        crown2.castShadow = true;
+        g.add(crown2);
+        parent.add(g);
+
+        if (floorForCollision) {
+          addCollider(floorForCollision, x - 0.65 * scale, x + 0.65 * scale, z - 0.65 * scale, z + 0.65 * scale);
+        }
+      }
+
+      // Minimal parked car
+      function addCar(parent, x, y, z, colorHex, rotY = 0) {
+        const car = new THREE.Group();
+        car.position.set(x, y, z);
+        car.rotation.y = rotY;
+        const body = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.72, 3.6), getMat(colorHex, { roughness: 0.35, metalness: 0.2 }));
+        body.position.y = 0.58;
+        body.castShadow = true;
+        car.add(body);
+        const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.56, 1.9), getMat(0xE2E8F0, { roughness: 0.2 }));
+        cabin.position.set(0, 1.15, -0.15);
+        cabin.castShadow = true;
+        car.add(cabin);
+        const wheelMat = getMat(0x1E293B);
+        [[-0.85, 0.3, 1.1], [0.85, 0.3, 1.1], [-0.85, 0.3, -1.1], [0.85, 0.3, -1.1]].forEach(([wx, wy, wz]) => {
+          const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.22, 10), wheelMat);
+          wh.rotation.z = Math.PI / 2;
+          wh.position.set(wx, wy, wz);
+          car.add(wh);
+        });
+        parent.add(car);
+        addCollider(1, x - 1.1, x + 1.1, z - 1.95, z + 1.95);
+      }
+
+      // Build Outdoor Campus Ground (always visible)
+      const campusGroup = new THREE.Group();
+      scene.add(campusGroup);
+
+      function buildCampusGround() {
+        // Vast fresh green lawn base
+        addBox(campusGroup, 200, 0.6, 200, 0, -0.35, 6, getMat(0x9ED99F, { roughness: 0.92 }), false, true);
+
+        // Campus paved grounds (architectural warm light stone)
+        addBox(campusGroup, 94, 0.14, 76, 0, -0.05, 8, getMat(0xCFD8E3, { roughness: 0.86 }), false, true);
+
+        // Front access road (South)
+        addBox(campusGroup, 98, 0.08, 9.5, 0, 0.0, 44.5, getMat(0x475569, { roughness: 0.9 }), false, true);
+        // Road dashed lines
+        for (let rx = -42; rx <= 42; rx += 7) {
+          addBox(campusGroup, 3.5, 0.03, 0.22, rx, 0.05, 44.5, getMat(0xF8FAFC), false, false);
+        }
+
+        // Entrance driveway from 정문 to 주차장 & 1층 현관
+        addBox(campusGroup, 10, 0.09, 26, 10, 0.01, 28, getMat(0xB8C4D4, { roughness: 0.82 }), false, true);
+        // Sidewalk plaza in front of 1F building
+        addBox(campusGroup, 62, 0.12, 10, 0, 0.03, 17.5, getMat(0xDDE5EE, { roughness: 0.8 }), false, true);
+
+        // Parking lot (주차장)
+        addBox(campusGroup, 26, 0.1, 13, -10, 0.02, 30.5, getMat(0x64748B, { roughness: 0.88 }), false, true);
+        // Parking stall markings
+        for (let px = -21; px <= 1; px += 3.2) {
+          addBox(campusGroup, 0.14, 0.04, 4.4, px, 0.08, 27.0, getMat(0xFFFFFF), false, false);
+          addBox(campusGroup, 0.14, 0.04, 4.4, px, 0.08, 34.0, getMat(0xFFFFFF), false, false);
+        }
+        // Parked cars (leave central aisle clear for walking!)
+        addCar(campusGroup, -19.4, 0.08, 27.0, 0xFFFFFF);
+        addCar(campusGroup, -13.0, 0.08, 27.0, 0x3B82F6);
+        addCar(campusGroup, -6.6, 0.08, 27.0, 0x94A3B8);
+        addCar(campusGroup, -16.2, 0.08, 34.0, 0x10B981);
+        addCar(campusGroup, -3.4, 0.08, 34.0, 0xF59E0B);
+
+        // Outdoor Basketball Court / Playground (운동장·농구장)
+        addBox(campusGroup, 17.5, 0.11, 14.5, 28, 0.02, 29, getMat(0x38A169, { roughness: 0.85 }), false, true);
+        addBox(campusGroup, 15.2, 0.13, 12.2, 28, 0.03, 29, getMat(0xE07A5F, { roughness: 0.8 }), false, true);
+        // Court lines
+        addBox(campusGroup, 14.6, 0.03, 0.18, 28, 0.10, 23.2, getMat(0xFFFFFF), false, false);
+        addBox(campusGroup, 14.6, 0.03, 0.18, 28, 0.10, 34.8, getMat(0xFFFFFF), false, false);
+        addBox(campusGroup, 0.18, 0.03, 11.8, 20.7, 0.10, 29, getMat(0xFFFFFF), false, false);
+        addBox(campusGroup, 0.18, 0.03, 11.8, 35.3, 0.10, 29, getMat(0xFFFFFF), false, false);
+        addBox(campusGroup, 0.18, 0.03, 11.8, 28, 0.10, 29, getMat(0xFFFFFF), false, false);
+        // Hoops
+        [21.2, 34.8].forEach(hx => {
+          addBox(campusGroup, 0.25, 3.2, 0.25, hx, 1.6, 29, getMat(0x334155));
+          addBox(campusGroup, 0.15, 1.1, 1.8, hx + (hx < 28 ? 0.35 : -0.35), 2.9, 29, getMat(0xFFFFFF));
+        });
+
+        // Main Gate Arch (정문) - tall sleek arch so 3rd-person camera never clips!
+        addBox(campusGroup, 1.3, 5.6, 1.3, 4.8, 2.8, 39.2, getMat(0x1E293B));
+        addBox(campusGroup, 1.3, 5.6, 1.3, 15.2, 2.8, 39.2, getMat(0x1E293B));
+        addBox(campusGroup, 12.2, 0.85, 1.0, 10, 5.85, 39.2, getMat(0x2563EB));
+        addCollider(1, 4.0, 5.6, 38.4, 40.0);
+        addCollider(1, 14.4, 16.0, 38.4, 40.0);
+
+        // Low perimeter campus fence (South with wide gate opening at X=5.8..14.2)
+        const fenceMat = getMat(0x94A3B8);
+        addBox(campusGroup, 49, 1.1, 0.45, -20.5, 0.55, 39.5, fenceMat);
+        addBox(campusGroup, 29.5, 1.1, 0.45, 30.8, 0.55, 39.5, fenceMat);
+        addCollider(1, -45, 4.2, 39.1, 40.0);
+        addCollider(1, 15.8, 45.5, 39.1, 40.0);
+
+        // Campus trees lining perimeter & parking
+        [
+          [-38, 22], [-38, 32], [-32, 37], [-24, 37], [1, 37], [20, 37], [38, 37],
+          [39, 20], [39, 8], [39, -6], [-38, 6], [-38, -8], [-28, -22], [0, -23], [24, -22]
+        ].forEach(([tx, tz]) => addTree(campusGroup, tx, 0.05, tz, 1.15, 1));
+      }
+
+      // Helper: build room with 4 walls leaving an open doorway on `room.door`
+      function buildRoom3D(parent, room, floorY) {
+        const cat = CATEGORIES[room.cat];
+        const group = new THREE.Group();
+        const wallT = 0.28;
+        const wallH = room.tall ? FLOOR_H * 1.85 : WALL_H;
+
+        if (room.outdoor) {
+          // Subtle interactive ground ring (Pokemon GO stop feel!)
+          const ringGeo = new THREE.RingGeometry(1.3, 1.85, 32);
+          const ringMat = new THREE.MeshBasicMaterial({ color: cat.color, side: THREE.DoubleSide, transparent: true, opacity: 0.78 });
+          const ring = new THREE.Mesh(ringGeo, ringMat);
+          ring.rotation.x = -Math.PI / 2;
+          ring.position.set(room.x, floorY + 0.14, room.z);
+          floorRingGroups[room.floor].add(ring);
+
+          const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 0.12, 24), getMat(cat.color, { transparent: true, opacity: 0.28 }));
+          pad.position.set(room.x, floorY + 0.1, room.z);
+          pad.userData.roomId = room.id;
+          pad.userData.floor = room.floor;
+          parent.add(pad);
+          pickableMeshes.push(pad);
+
+          const sprite = createLabelSprite(room.icon, room.short, cat.hex, true);
+          sprite.position.set(room.x, floorY + (room.id === 'main_gate' ? 7.2 : 3.2), room.z);
+          sprite.userData.roomId = room.id;
+          sprite.userData.floor = room.floor;
+          floorLabelGroups[room.floor].add(sprite);
+          pickableMeshes.push(sprite);
+
+          roomVisuals[room.id] = { ring, sprite, baseY: sprite.position.y, floorMesh: pad };
+          return;
+        }
+
+        // Colored category floor tile
+        const floorMesh = addBox(group, room.w - 0.16, 0.14, room.d - 0.16, room.x, floorY + 0.11, room.z, getMat(cat.floorColor, { roughness: 0.72 }), false, true);
+        floorMesh.userData.roomId = room.id;
+        floorMesh.userData.floor = room.floor;
+        pickableMeshes.push(floorMesh);
+
+        // Category-tinted modern walls + bold top accent trim
+        const wallMat = getMat(cat.wallTint || 0xF8FAFC, { roughness: 0.6 });
+        const accentMat = getMat(cat.color, { roughness: 0.45 });
+
+        const x0 = room.x - room.w / 2;
+        const x1 = room.x + room.w / 2;
+        const z0 = room.z - room.d / 2;
+        const z1 = room.z + room.d / 2;
+        const doorW = Math.min(2.3, Math.min(room.w, room.d) * 0.48);
+
+        function addWallSeg(wx, wz, ww, wd) {
+          if (ww < 0.15 || wd < 0.15) return;
+          const wall = addBox(group, ww, wallH, wd, wx, floorY + wallH / 2 + 0.1, wz, wallMat, true, true);
+          wall.userData.roomId = room.id;
+          wall.userData.floor = room.floor;
+          pickableMeshes.push(wall);
+          // Colored architectural cap strip
+          addBox(group, ww + 0.03, 0.22, wd + 0.03, wx, floorY + wallH + 0.14, wz, accentMat, false, false);
+          addCollider(room.floor, wx - ww / 2, wx + ww / 2, wz - wd / 2, wz + wd / 2);
+        }
+
+        // North wall (z0)
+        if (room.door === 'N') {
+          const seg = (room.w - doorW) / 2;
+          addWallSeg(x0 + seg / 2, z0, seg, wallT);
+          addWallSeg(x1 - seg / 2, z0, seg, wallT);
+        } else {
+          addWallSeg(room.x, z0, room.w, wallT);
+        }
+        // South wall (z1)
+        if (room.door === 'S') {
+          const seg = (room.w - doorW) / 2;
+          addWallSeg(x0 + seg / 2, z1, seg, wallT);
+          addWallSeg(x1 - seg / 2, z1, seg, wallT);
+        } else {
+          addWallSeg(room.x, z1, room.w, wallT);
+        }
+        // West wall (x0)
+        if (room.door === 'W') {
+          const seg = (room.d - doorW) / 2;
+          addWallSeg(x0, z0 + seg / 2, wallT, seg);
+          addWallSeg(x0, z1 - seg / 2, wallT, seg);
+        } else {
+          addWallSeg(x0, room.z, wallT, room.d);
+        }
+        // East wall (x1)
+        if (room.door === 'E') {
+          const seg = (room.d - doorW) / 2;
+          addWallSeg(x1, z0 + seg / 2, wallT, seg);
+          addWallSeg(x1, z1 - seg / 2, wallT, seg);
+        } else {
+          addWallSeg(x1, room.z, wallT, room.d);
+        }
+
+        // Minimal modern interior details per room type
+        if (room.cat === 'classroom' && room.w >= 4.5 && room.d >= 3.4) {
+          // Chalkboard + sleek desk blocks
+          addBox(group, room.w * 0.45, 0.7, 0.1, room.x, floorY + 0.9, z0 + 0.25, getMat(0x1E5631), false, false);
+          for (let dx = -1; dx <= 1; dx += 2) {
+            addBox(group, 1.1, 0.48, 0.65, room.x + dx * (room.w * 0.2), floorY + 0.36, room.z + 0.2, getMat(0xE2B887), false, true);
+          }
+        } else if (room.id === 'f3_gym') {
+          // Indoor wooden court & center circle
+          addBox(group, room.w - 1.4, 0.06, room.d - 1.4, room.x, floorY + 0.17, room.z, getMat(0xDEB887, { roughness: 0.5 }), false, true);
+          const circle = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.72, 28), new THREE.MeshBasicMaterial({ color: 0xFFFFFF, side: THREE.DoubleSide }));
+          circle.rotation.x = -Math.PI / 2;
+          circle.position.set(room.x, floorY + 0.21, room.z);
+          group.add(circle);
+        } else if (room.id === 'f2_cafeteria') {
+          // Cafeteria tables
+          for (let row = -1; row <= 1; row++) {
+            for (let col = -1; col <= 1; col += 2) {
+              addBox(group, 3.2, 0.55, 1.1, room.x + col * 2.6, floorY + 0.4, room.z + row * 2.8, getMat(0xF8FAFC), true, true);
+            }
+          }
+        } else if (room.id === 'f2_health') {
+          // Iconic Red Cross emblem on floor (inspired by student Lego model!)
+          addBox(group, 2.2, 0.06, 0.65, room.x, floorY + 0.18, room.z, getMat(0xEF4444), false, false);
+          addBox(group, 0.65, 0.06, 2.2, room.x, floorY + 0.18, room.z, getMat(0xEF4444), false, false);
+        } else if (room.cat === 'faculty' && room.w >= 3.5) {
+          addBox(group, Math.min(2.4, room.w * 0.48), 0.55, 0.9, room.x, floorY + 0.38, room.z, getMat(0xCBD5E1), false, true);
+        }
+
+        // Doorway interactive highlight ring (Pokemon GO feel)
+        const entry = getRoomEntryPoint(room);
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(0.45, 0.68, 24),
+          new THREE.MeshBasicMaterial({ color: cat.color, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(entry.x, floorY + 0.18, entry.z);
+        floorRingGroups[room.floor].add(ring);
+
+        // Floating crisp icon + text label in dedicated per-floor label group
+        const sprite = createLabelSprite(room.icon, room.short, cat.hex, false);
+        sprite.position.set(room.x, floorY + (room.tall ? 5.2 : 2.75), room.z);
+        sprite.userData.roomId = room.id;
+        sprite.userData.floor = room.floor;
+        floorLabelGroups[room.floor].add(sprite);
+        pickableMeshes.push(sprite);
+
+        parent.add(group);
+        roomVisuals[room.id] = { ring, sprite, baseY: sprite.position.y, floorMesh, group };
+      }
+
+      // Build all 6 floors
+      function buildAllFloors() {
+        for (let f = 1; f <= 6; f++) {
+          const fg = new THREE.Group();
+          const flg = new THREE.Group();
+          const frg = new THREE.Group();
+          const fy = (f - 1) * FLOOR_H;
+          floorGroups[f] = fg;
+          floorLabelGroups[f] = flg;
+          floorRingGroups[f] = frg;
+          scene.add(fg);
+          scene.add(flg);
+          scene.add(frg);
+
+          // Main building structural floor slab with architectural fascia edge for clear 6-story depth!
+          const slabMat = getMat(0xE2E8F0, { roughness: 0.82 });
+          const fasciaMat = getMat(0x94A3B8, { roughness: 0.72 });
+          const corridorMat = getMat(0xF1F5F9, { roughness: 0.72 });
+
+          // Architectural concrete fascia band + opaque top slab
+          addBox(fg, 60.6, 0.36, 26.8, -0.3, fy - 0.14, 0.1, fasciaMat, true, true);
+          addBox(fg, 60.2, 0.18, 26.4, -0.3, fy + 0.02, 0.1, slabMat, false, true);
+
+          // North extension slab for 4F~6F (piloti / classrooms 2-5~2-8, 3-5~3-8)
+          if (f >= 4) {
+            addBox(fg, 41.6, 0.36, 6.6, 9.2, fy - 0.14, -15.6, fasciaMat, true, true);
+            addBox(fg, 41.2, 0.18, 6.2, 9.2, fy + 0.02, -15.6, slabMat, false, true);
+          }
+
+          // Corridor floor strips (bright contrast against slab)
+          addBox(fg, 58, 0.06, 3.8, -0.5, fy + 0.12, 10.6, corridorMat, false, true); // South corridor
+          addBox(fg, 3.6, 0.06, 23, -9.8, fy + 0.12, -0.2, corridorMat, false, true); // West vertical corridor
+          addBox(fg, 3.6, 0.06, 23, 20.0, fy + 0.12, -0.2, corridorMat, false, true); // East vertical corridor
+          if (f >= 4) {
+            addBox(fg, 33, 0.06, 3.2, 5.2, fy + 0.12, -12.0, corridorMat, false, true); // North corridor
+          }
+
+          // Central Courtyard Garden (3F~6F) inspired by CAD + Lego photos!
+          if (f === 3) {
+            // Courtyard lush terrace on 3F
+            addBox(fg, 13.8, 0.16, 11.4, 6.6, fy + 0.12, -4.4, getMat(0x86EFAC, { roughness: 0.9 }), false, true);
+            addBox(fg, 14.2, 0.9, 0.25, 6.6, fy + 0.55, 1.3, glassMat);
+            addBox(fg, 14.2, 0.9, 0.25, 6.6, fy + 0.55, -10.1, glassMat);
+            addBox(fg, 0.25, 0.9, 11.6, -0.3, fy + 0.55, -4.4, glassMat);
+            addBox(fg, 0.25, 0.9, 11.6, 13.5, fy + 0.55, -4.4, glassMat);
+            addTree(fg, 3.5, fy + 0.18, -5.5, 1.05);
+            addTree(fg, 8.8, fy + 0.18, -3.5, 1.2);
+            addTree(fg, 6.2, fy + 0.18, -7.2, 0.9);
+            addCollider(f, -0.4, 13.6, -10.2, 1.4);
+          } else if (f >= 4) {
+            // Open courtyard railing overlooking 3F garden
+            addBox(fg, 13.8, 0.95, 0.2, 6.6, fy + 0.55, 1.3, glassMat);
+            addBox(fg, 13.8, 0.95, 0.2, 6.6, fy + 0.55, -10.1, glassMat);
+            addBox(fg, 0.2, 0.95, 11.4, -0.3, fy + 0.55, -4.4, glassMat);
+            addBox(fg, 0.2, 0.95, 11.4, 13.5, fy + 0.55, -4.4, glassMat);
+            // Courtyard void cover (tinted glass look)
+            addBox(fg, 13.4, 0.04, 11.0, 6.6, fy + 0.02, -4.4, getMat(0xDCFCE7, { transparent: true, opacity: 0.25 }), false, false);
+            addCollider(f, -0.4, 13.6, -10.2, 1.4);
+          }
+
+          // South panoramic glass corridor railing/wall (with wide 1F entrance opening at X = -7.5..-0.5!)
+          if (f === 1) {
+            // 1F exterior south wall with entrance doorway at X = -7.2 .. -0.8
+            addBox(fg, 22.8, 1.6, 0.32, -18.8, fy + 0.85, 13.1, getMat(0xE2E8F0));
+            addBox(fg, 30.2, 1.6, 0.32, 14.5, fy + 0.85, 13.1, getMat(0xE2E8F0));
+            addCollider(1, -30.4, -7.3, 12.8, 13.4);
+            addCollider(1, -0.7, 29.6, 12.8, 13.4);
+            // 1F West, North, East exterior walls so player cannot clip into building from outside!
+            addBox(fg, 0.32, 1.6, 26.4, -30.3, fy + 0.85, 0.1, getMat(0xE2E8F0));
+            addBox(fg, 0.32, 1.6, 26.4, 29.5, fy + 0.85, 0.1, getMat(0xE2E8F0));
+            addBox(fg, 60.0, 1.6, 0.32, -0.4, fy + 0.85, -13.0, getMat(0xE2E8F0));
+            addCollider(1, -30.6, -30.0, -13.2, 13.4);
+            addCollider(1, 29.2, 29.8, -13.2, 13.4);
+            addCollider(1, -30.6, 29.8, -13.3, -12.7);
+            // Entrance canopy arch
+            addBox(fg, 7.2, 0.35, 2.2, -4.0, fy + 3.2, 13.8, getMat(0x2563EB));
+          } else {
+            // Upper floors: glass safety railing along perimeter & colliders so player stays on floor!
+            addBox(fg, 59.8, 1.0, 0.18, -0.4, fy + 0.6, 13.1, glassMat);
+            addCollider(f, -31.0, 30.2, 12.8, 13.6);
+            addCollider(f, -31.0, -30.0, -19.0, 13.6);
+            addCollider(f, 29.2, 30.2, -19.0, 13.6);
+            const northLimit = f >= 4 ? -18.3 : -13.2;
+            addCollider(f, -31.0, 30.2, northLimit - 0.8, northLimit);
+            // 4F~6F gym void barrier on NW
+            if (f >= 4) {
+              addCollider(f, -30.4, -16.4, -18.5, -0.5);
+              addBox(fg, 13.6, 0.2, 12.0, -23.5, fy + 0.08, -7.8, getMat(0xCBD5E1, { transparent: true, opacity: f === 4 ? 0.25 : 0.75 }), false, true);
+            }
+          }
+
+          // Build Vertical Cores (Elevator + West/East Stairs)
+          CORES.forEach(c => {
+            const isElev = c.key === 'elev';
+            const coreColor = isElev ? 0x3B82F6 : 0x64748B;
+            addBox(fg, c.w, 0.16, c.d, c.x, fy + 0.08, c.z, getMat(isElev ? 0xDBEAFE : 0xE2E8F0), false, true);
+            // Structural core enclosure (open towards South corridor)
+            addBox(fg, c.w, 1.5, 0.24, c.x, fy + 0.85, c.z - c.d / 2, getMat(coreColor));
+            addBox(fg, 0.24, 1.5, c.d, c.x - c.w / 2, fy + 0.85, c.z, getMat(coreColor));
+            addBox(fg, 0.24, 1.5, c.d, c.x + c.w / 2, fy + 0.85, c.z, getMat(coreColor));
+            addCollider(f, c.x - c.w / 2, c.x + c.w / 2, c.z - c.d / 2 - 0.15, c.z + c.d / 2 - 0.35);
+
+            if (!isElev) {
+              // Actual 3D stair steps inside staircase!
+              for (let s = 0; s < 6; s++) {
+                addBox(fg, c.w - 0.7, 0.25, 0.45, c.x, fy + 0.2 + s * 0.26, c.z + 0.9 - s * 0.42, getMat(0x94A3B8), false, true);
+              }
+            } else {
+              // Elevator glowing portal pad at entrance
+              const pad = new THREE.Mesh(
+                new THREE.RingGeometry(0.55, 0.85, 24),
+                new THREE.MeshBasicMaterial({ color: 0x2563EB, side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
+              );
+              pad.rotation.x = -Math.PI / 2;
+              pad.position.set(c.exitX, fy + 0.16, c.exitZ - 1.3);
+              fg.add(pad);
+            }
+          });
+
+          // Build all rooms on this floor
+          ROOMS.filter(r => r.floor === f).forEach(room => {
+            buildRoom3D(fg, room, fy);
+          });
+        }
+      }
+
+      buildCampusGround();
+      buildAllFloors();
+
+      /* =====================================================================
+       * 5. 3RD-PERSON CHARACTER AVATAR (Modern Stylized Student / Visitor)
+       * ===================================================================== */
+      const playerGroup = new THREE.Group();
+      scene.add(playerGroup);
+
+      // Pokemon GO-style subtle ground pulse ring under player
+      const playerRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.72, 0.95, 32),
+        new THREE.MeshBasicMaterial({ color: 0x2563EB, side: THREE.DoubleSide, transparent: true, opacity: 0.65 })
+      );
+      playerRing.rotation.x = -Math.PI / 2;
+      playerRing.position.y = 0.16;
+      playerGroup.add(playerRing);
+
+      // Character visual mesh hierarchy
+      const avatar = new THREE.Group();
+      playerGroup.add(avatar);
+
+      // Legs
+      const legMat = getMat(0x1E293B);
+      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.62, 0.24), legMat);
+      legL.position.set(-0.16, 0.35, 0);
+      legL.castShadow = true;
+      avatar.add(legL);
+      const legR = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.62, 0.24), legMat);
+      legR.position.set(0.16, 0.35, 0);
+      legR.castShadow = true;
+      avatar.add(legR);
+
+      // Torso (modern navy/blue jacket)
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.72, 0.36), getMat(0x2563EB, { roughness: 0.5 }));
+      torso.position.y = 1.02;
+      torso.castShadow = true;
+      avatar.add(torso);
+
+      // Backpack
+      const pack = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.52, 0.22), getMat(0xF59E0B, { roughness: 0.6 }));
+      pack.position.set(0, 1.04, -0.25);
+      pack.castShadow = true;
+      avatar.add(pack);
+
+      // Arms
+      const armMat = getMat(0x3B82F6);
+      const armL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.58, 0.2), armMat);
+      armL.position.set(-0.42, 0.98, 0);
+      armL.castShadow = true;
+      avatar.add(armL);
+      const armR = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.58, 0.2), armMat);
+      armR.position.set(0.42, 0.98, 0);
+      armR.castShadow = true;
+      avatar.add(armR);
+
+      // Head + Cap
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 16), getMat(0xFDE6C4, { roughness: 0.6 }));
+      head.position.y = 1.66;
+      head.castShadow = true;
+      avatar.add(head);
+
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.335, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.56), getMat(0x1E293B));
+      hair.position.y = 1.69;
+      avatar.add(hair);
+
+      // Subtle forward direction arrow on ground
+      const dirTri = new THREE.Mesh(
+        new THREE.ConeGeometry(0.22, 0.42, 3),
+        new THREE.MeshBasicMaterial({ color: 0x2563EB })
+      );
+      dirTri.rotation.x = Math.PI / 2;
+      dirTri.position.set(0, 0.18, 1.15);
+      avatar.add(dirTri);
+
+      // Player state (starts just inside 정문 on the main walkway with 100% clear view of character, parking lot & school!)
+      const player = {
+        x: 10.0,
+        z: 28.5,
+        floor: 1,
+        facing: Math.PI, // facing North (-Z, towards the school)
+        walkPhase: 0
+      };
+      playerGroup.position.set(player.x, 0, player.z);
+      avatar.rotation.y = player.facing;
+
+      /* =====================================================================
+       * 6. MULTI-FLOOR PATHFINDING GRAPH (DIJKSTRA) & 3D ROUTE VISUALIZATION
+       * ===================================================================== */
+      const graphNodes = {};
+      const graphEdges = {};
+
+      function addNode(id, x, z, floor, meta = {}) {
+        graphNodes[id] = { id, x, z, floor, ...meta };
+        if (!graphEdges[id]) graphEdges[id] = [];
+      }
+
+      function connectNodes(a, b, extraCost = 0) {
+        if (!graphNodes[a] || !graphNodes[b]) return;
+        const na = graphNodes[a], nb = graphNodes[b];
+        const dist = Math.hypot(na.x - nb.x, na.z - nb.z) + Math.abs(na.floor - nb.floor) * 6.5 + extraCost;
+        graphEdges[a].push({ to: b, cost: dist });
+        graphEdges[b].push({ to: a, cost: dist });
+      }
+
+      function buildNavigationGraph() {
+        // Outdoor nodes (Floor 1)
+        addNode('out_gate', 10, 38.5, 1);
+        addNode('out_drive_mid', 10, 29.5, 1);
+        addNode('out_drive_top', 10, 20.5, 1);
+        addNode('out_park_aisle_e', 2, 30.5, 1);
+        addNode('out_park_center', -10, 30.5, 1);
+        addNode('out_park_w', -20, 30.5, 1);
+        addNode('out_court', 26, 29, 1);
+        addNode('out_plaza_e', 10, 17.5, 1);
+        addNode('out_plaza_ent', -4.0, 17.5, 1);
+        addNode('out_door_1f', -4.0, 13.0, 1);
+
+        connectNodes('out_gate', 'out_drive_mid');
+        connectNodes('out_drive_mid', 'out_drive_top');
+        connectNodes('out_drive_mid', 'out_park_aisle_e');
+        connectNodes('out_park_aisle_e', 'out_park_center');
+        connectNodes('out_park_center', 'out_park_w');
+        connectNodes('out_drive_mid', 'out_court');
+        connectNodes('out_drive_top', 'out_plaza_e');
+        connectNodes('out_plaza_e', 'out_plaza_ent');
+        connectNodes('out_park_center', 'out_plaza_ent');
+        connectNodes('out_plaza_ent', 'out_door_1f');
+
+        // Per-floor indoor corridor spine (Floors 1..6)
+        for (let f = 1; f <= 6; f++) {
+          // South main corridor waypoints (Z = 10.6)
+          addNode(`f${f}_s_w2`, -26.0, 10.6, f);
+          addNode(`f${f}_s_w1`, -20.5, 10.6, f);
+          addNode(`f${f}_s_sw`, -14.0, 10.6, f); // West stair junction
+          addNode(`f${f}_s_wc`, -9.8, 10.6, f);  // West corridor junction
+          addNode(`f${f}_s_el`, -4.2, 10.6, f);  // Elevator & 1F entrance junction
+          addNode(`f${f}_s_c1`, 1.5, 10.6, f);
+          addNode(`f${f}_s_c2`, 7.0, 10.6, f);
+          addNode(`f${f}_s_c3`, 12.2, 10.6, f);
+          addNode(`f${f}_s_se`, 16.2, 10.6, f);  // East stair junction
+          addNode(`f${f}_s_ec`, 20.0, 10.6, f);  // East corridor junction
+
+          const sChain = ['s_w2', 's_w1', 's_sw', 's_wc', 's_el', 's_c1', 's_c2', 's_c3', 's_se', 's_ec'];
+          for (let i = 0; i < sChain.length - 1; i++) {
+            connectNodes(`f${f}_${sChain[i]}`, `f${f}_${sChain[i + 1]}`);
+          }
+
+          // West vertical corridor (X = -9.8)
+          addNode(`f${f}_wc_1`, -9.8, 4.5, f);
+          addNode(`f${f}_wc_2`, -9.8, -1.5, f);
+          addNode(`f${f}_wc_3`, -9.8, -6.0, f);
+          addNode(`f${f}_wc_4`, -9.8, -10.0, f);
+          connectNodes(`f${f}_s_wc`, `f${f}_wc_1`);
+          connectNodes(`f${f}_wc_1`, `f${f}_wc_2`);
+          connectNodes(`f${f}_wc_2`, `f${f}_wc_3`);
+          connectNodes(`f${f}_wc_3`, `f${f}_wc_4`);
+
+          // West branch for 1F library/AV/art, 2F cafeteria, 3F gym
+          if (f <= 3) {
+            addNode(`f${f}_w_wing`, -21.5, 0.5, f);
+            addNode(`f${f}_w_link`, -15.0, 0.5, f);
+            connectNodes(`f${f}_wc_2`, `f${f}_w_link`);
+            connectNodes(`f${f}_w_link`, `f${f}_w_wing`);
+            if (f === 1) {
+              addNode(`f1_w_art`, -15.0, 6.5, 1);
+              connectNodes(`f1_w_link`, `f1_w_art`);
+              connectNodes(`f1_w_art`, `f1_s_sw`);
+            }
+          }
+
+          // East vertical corridor (X = 20.0)
+          addNode(`f${f}_ec_1`, 20.0, 4.8, f);
+          addNode(`f${f}_ec_2`, 20.0, -1.2, f);
+          addNode(`f${f}_ec_3`, 20.0, -6.5, f);
+          addNode(`f${f}_ec_4`, 20.0, -11.5, f);
+          connectNodes(`f${f}_s_ec`, `f${f}_ec_1`);
+          connectNodes(`f${f}_ec_1`, `f${f}_ec_2`);
+          connectNodes(`f${f}_ec_2`, `f${f}_ec_3`);
+          connectNodes(`f${f}_ec_3`, `f${f}_ec_4`);
+
+          // North corridor (Floors 4..6, Z = -12.0)
+          if (f >= 4) {
+            addNode(`f${f}_nc_w`, -9.8, -12.0, f);
+            addNode(`f${f}_nc_1`, -4.0, -12.0, f);
+            addNode(`f${f}_nc_2`, 3.0, -12.0, f);
+            addNode(`f${f}_nc_3`, 10.0, -12.0, f);
+            addNode(`f${f}_nc_e`, 20.0, -12.0, f);
+            connectNodes(`f${f}_wc_4`, `f${f}_nc_w`);
+            connectNodes(`f${f}_nc_w`, `f${f}_nc_1`);
+            connectNodes(`f${f}_nc_1`, `f${f}_nc_2`);
+            connectNodes(`f${f}_nc_2`, `f${f}_nc_3`);
+            connectNodes(`f${f}_nc_3`, `f${f}_nc_e`);
+            connectNodes(`f${f}_nc_e`, `f${f}_ec_4`);
+          }
+
+          // Core portal nodes (Elevator & Stairs)
+          addNode(`f${f}_elev`, -4.2, 8.6, f, { core: 'elev' });
+          addNode(`f${f}_stair_w`, -14.0, 8.8, f, { core: 'stair_w' });
+          addNode(`f${f}_stair_e`, 16.2, 8.8, f, { core: 'stair_e' });
+          connectNodes(`f${f}_s_el`, `f${f}_elev`);
+          connectNodes(`f${f}_s_sw`, `f${f}_stair_w`);
+          connectNodes(`f${f}_s_se`, `f${f}_stair_e`);
+        }
+
+        // Connect 1F main entrance door to 1F South corridor
+        connectNodes('out_door_1f', 'f1_s_el');
+
+        // Vertical connections across floors (Elevator slightly preferred for accessibility)
+        for (let f = 1; f < 6; f++) {
+          connectNodes(`f${f}_elev`, `f${f + 1}_elev`, 0.0);
+          connectNodes(`f${f}_stair_w`, `f${f + 1}_stair_w`, 1.5);
+          connectNodes(`f${f}_stair_e`, `f${f + 1}_stair_e`, 1.5);
+        }
+
+        // Attach every room to its nearest corridor node on the same floor
+        ROOMS.forEach(room => {
+          const entry = getRoomEntryPoint(room);
+          const rid = `room_${room.id}`;
+          addNode(rid, entry.x, entry.z, room.floor, { roomId: room.id });
+
+          let bestNode = null;
+          let bestDist = Infinity;
+          Object.values(graphNodes).forEach(n => {
+            if (n.floor !== room.floor || n.roomId || n.core) return;
+            // Outdoor rooms connect to outdoor nodes; indoor rooms connect to indoor nodes
+            const isOutNode = n.id.startsWith('out_');
+            if (room.outdoor && !isOutNode) return;
+            if (!room.outdoor && isOutNode) return;
+            const d = Math.hypot(n.x - entry.x, n.z - entry.z);
+            if (d < bestDist) { bestDist = d; bestNode = n.id; }
+          });
+          if (bestNode) connectNodes(rid, bestNode);
+        });
+      }
+      buildNavigationGraph();
+
+      function findNearestGraphNode(x, z, floor) {
+        const isOutside1F = floor === 1 && (z > 13.0 || x < -30.5 || x > 29.8);
+        let best = null, bestD = Infinity;
+        Object.values(graphNodes).forEach(n => {
+          if (n.floor !== floor || n.roomId) return;
+          const isOutNode = n.id.startsWith('out_');
+          if (isOutside1F && !isOutNode) return;
+          if (!isOutside1F && isOutNode) return;
+          const d = Math.hypot(n.x - x, n.z - z);
+          if (d < bestD) { bestD = d; best = n.id; }
+        });
+        return best || 'f1_s_el';
+      }
+
+      function computeShortestPath(startNodeId, endNodeId) {
+        const dist = {};
+        const prev = {};
+        const visited = new Set();
+        Object.keys(graphNodes).forEach(k => dist[k] = Infinity);
+        dist[startNodeId] = 0;
+
+        while (true) {
+          let u = null, minD = Infinity;
+          for (const k in dist) {
+            if (!visited.has(k) && dist[k] < minD) { minD = dist[k]; u = k; }
+          }
+          if (!u || u === endNodeId) break;
+          visited.add(u);
+          for (const edge of (graphEdges[u] || [])) {
+            const alt = dist[u] + edge.cost;
+            if (alt < dist[edge.to]) {
+              dist[edge.to] = alt;
+              prev[edge.to] = u;
+            }
+          }
+        }
+        if (dist[endNodeId] === Infinity) return null;
+        const path = [];
+        let cur = endNodeId;
+        while (cur) {
+          path.unshift(graphNodes[cur]);
+          cur = prev[cur];
+        }
+        return path;
+      }
+
+      // 3D Route Rendering Group
+      const routeGroup = new THREE.Group();
+      scene.add(routeGroup);
+      let activeRoute = null; // { points: [{x,z,floor,core?}], startName, endName, floors: Set }
+      let routeAnimArrows = [];
+      let isAutoWalking = false;
+      let autoWalkIndex = 0;
+
+      function clearRouteVisuals() {
+        while (routeGroup.children.length > 0) {
+          const obj = routeGroup.children.pop();
+          if (obj.geometry) obj.geometry.dispose();
+        }
+        routeAnimArrows = [];
+        document.querySelectorAll('.floor-btn').forEach(b => b.classList.remove('has-route'));
+      }
+
+      function renderRoute3D(nodes) {
+        clearRouteVisuals();
+        if (!nodes || nodes.length < 2) return;
+
+        const floorsUsed = new Set(nodes.map(n => n.floor));
+        floorsUsed.forEach(f => {
+          const btn = document.querySelector(`.floor-btn[data-floor="${f}"]`);
+          if (btn) btn.classList.add('has-route');
+        });
+
+        const pathMat = new THREE.MeshBasicMaterial({ color: 0x2563EB });
+        const glowMat = new THREE.MeshBasicMaterial({ color: 0x60A5FA, transparent: true, opacity: 0.45 });
+        const vertMat = new THREE.MeshBasicMaterial({ color: 0x10B981 });
+
+        for (let i = 0; i < nodes.length - 1; i++) {
+          const a = nodes[i], b = nodes[i + 1];
+          const p1 = new THREE.Vector3(a.x, (a.floor - 1) * FLOOR_H + 0.36, a.z);
+          const p2 = new THREE.Vector3(b.x, (b.floor - 1) * FLOOR_H + 0.36, b.z);
+          const dir = new THREE.Vector3().subVectors(p2, p1);
+          const len = dir.length();
+          if (len < 0.05) continue;
+
+          const isVert = a.floor !== b.floor;
+          const curve = new THREE.LineCurve3(p1, p2);
+          const tube = new THREE.Mesh(
+            new THREE.TubeGeometry(curve, 1, isVert ? 0.24 : 0.22, 8, false),
+            isVert ? vertMat : pathMat
+          );
+          tube.userData.routeFloor = isVert ? Math.min(a.floor, b.floor) : a.floor;
+          tube.userData.isVertical = isVert;
+          routeGroup.add(tube);
+
+          if (!isVert) {
+            const glowTube = new THREE.Mesh(new THREE.TubeGeometry(curve, 1, 0.38, 8, false), glowMat);
+            glowTube.userData.routeFloor = a.floor;
+            routeGroup.add(glowTube);
+
+            // Animated chevron arrows along segment
+            const count = Math.max(1, Math.floor(len / 4.2));
+            for (let k = 0; k < count; k++) {
+              const cone = new THREE.Mesh(
+                new THREE.ConeGeometry(0.32, 0.72, 4),
+                new THREE.MeshBasicMaterial({ color: 0xFFFFFF })
+              );
+              cone.userData.p1 = p1;
+              cone.userData.p2 = p2;
+              cone.userData.phase = k / count;
+              cone.userData.routeFloor = a.floor;
+              routeGroup.add(cone);
+              routeAnimArrows.push(cone);
+            }
+          }
+        }
+
+        // Start & End 3D Beacon Pins
+        const first = nodes[0], last = nodes[nodes.length - 1];
+        const startPin = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 16), new THREE.MeshBasicMaterial({ color: 0x10B981 }));
+        startPin.position.set(first.x, (first.floor - 1) * FLOOR_H + 0.85, first.z);
+        startPin.userData.routeFloor = first.floor;
+        routeGroup.add(startPin);
+
+        const endPin = new THREE.Mesh(new THREE.OctahedronGeometry(0.75, 0), new THREE.MeshBasicMaterial({ color: 0xEF4444 }));
+        endPin.position.set(last.x, (last.floor - 1) * FLOOR_H + 1.5, last.z);
+        endPin.userData.routeFloor = last.floor;
+        endPin.userData.isEndPin = true;
+        routeGroup.add(endPin);
+
+        updateFloorVisibility();
+      }
+
+      /* =====================================================================
+       * 7. VIEW MODES, FLOOR VISIBILITY & CAMERA CONTROLLER
+       * ===================================================================== */
+      let currentFloor = 1;
+      let isOverviewMode = false;
+
+      // 3rd-person camera spherical controls
+      const camState = {
+        yaw: 0,           // radians around Y (0 = looking North from South)
+        pitch: 0.62,      // elevation angle
+        dist: 17.5,       // distance from player
+        targetYaw: 0,
+        targetPitch: 0.62,
+        targetDist: 17.5,
+        // Overview orbit target
+        ovTarget: new THREE.Vector3(0, 10, 4),
+        ovYaw: 0.45,
+        ovPitch: 0.68,
+        ovDist: 78
+      };
+
+      const camLookPos = new THREE.Vector3(player.x, 1.5, player.z);
+
+      function updateFloorVisibility() {
+        for (let f = 1; f <= 6; f++) {
+          if (isOverviewMode) {
+            floorGroups[f].visible = true;
+            floorLabelGroups[f].visible = true;
+            floorRingGroups[f].visible = (f === 1);
+          } else {
+            // Cutaway: show current floor and lower floors for 3D architectural context
+            floorGroups[f].visible = (f <= currentFloor);
+            // STRICTLY isolate labels and doorway rings to the active floor only!
+            floorLabelGroups[f].visible = (f === currentFloor);
+            floorRingGroups[f].visible = (f === currentFloor);
+          }
+          ROOMS.filter(r => r.floor === f).forEach(r => {
+            const v = roomVisuals[r.id];
+            if (!v || !v.sprite) return;
+            if (isOverviewMode) {
+              const showOv = r.outdoor || r.id === 'f2_cafeteria' || r.id === 'f3_gym' || r.id === 'f2_staff1' || r.id === 'f4_piloti' || (activeRoute && (r.id === activeRoute.endId || r.id === activeRoute.startId));
+              v.sprite.visible = showOv;
+              // Scale up overview landmark labels so they are crisp from bird's-eye distance
+              const mult = 1.9;
+              v.sprite.scale.set(v.sprite.userData.baseScaleX * mult, v.sprite.userData.baseScaleY * mult, 1);
+            } else {
+              v.sprite.visible = (f === currentFloor);
+              v.sprite.scale.set(v.sprite.userData.baseScaleX, v.sprite.userData.baseScaleY, 1);
+            }
+          });
+        }
+
+        // Route segment visibility
+        routeGroup.children.forEach(obj => {
+          if (isOverviewMode) {
+            obj.visible = true;
+          } else {
+            obj.visible = (obj.userData.routeFloor === currentFloor) || (obj.userData.isVertical && obj.userData.routeFloor <= currentFloor);
+          }
+        });
+
+        // Update floor buttons UI
+        document.querySelectorAll('.floor-btn').forEach(b => {
+          b.classList.toggle('active', !isOverviewMode && Number(b.dataset.floor) === currentFloor);
+        });
+        const modeBtn = document.getElementById('btn-view-mode');
+        modeBtn.classList.toggle('active', isOverviewMode);
+        document.getElementById('view-mode-icon').textContent = isOverviewMode ? '🚶' : '🏢';
+        document.getElementById('view-mode-text').textContent = isOverviewMode ? '3인칭' : '전체';
+      }
+
+      function updatePortalPromptUI() {
+        if (nearbyCore && !isOverviewMode) {
+          document.getElementById('portal-label').textContent = `${nearbyCore.icon} ${nearbyCore.name} (${player.floor}층)`;
+          document.getElementById('portal-up').style.display = player.floor < 6 ? 'inline-block' : 'none';
+          document.getElementById('portal-down').style.display = player.floor > 1 ? 'inline-block' : 'none';
+          portalPrompt.classList.add('visible');
+        } else {
+          portalPrompt.classList.remove('visible');
+        }
+      }
+
+      function setPlayerFloor(newFloor, keepXY = true, snapCore = null) {
+        newFloor = Math.max(1, Math.min(6, newFloor));
+        const prevFloor = player.floor;
+        player.floor = newFloor;
+        currentFloor = newFloor;
+        isOverviewMode = false;
+
+        if (snapCore) {
+          player.x = snapCore.exitX;
+          player.z = 10.8;
+        } else if (!keepXY || (prevFloor === 1 && newFloor > 1 && (player.z > 12.2 || player.x < -29.5 || player.x > 28.5))) {
+          // Place cleanly in the wide open South main corridor facing East/corridor
+          player.x = -4.2;
+          player.z = 10.8;
+        } else if (newFloor > 1) {
+          player.x = Math.max(-28.5, Math.min(28.0, player.x));
+          player.z = Math.max(newFloor >= 4 ? -17.0 : -12.0, Math.min(11.6, player.z));
+          // Avoid courtyard void on 3F..6F
+          if (newFloor >= 3 && player.x > -0.6 && player.x < 13.8 && player.z > -10.5 && player.z < 1.8) {
+            player.z = 10.8;
+          }
+          // Avoid gym void on 4F..6F
+          if (newFloor >= 4 && player.x < -16.0 && player.z < -0.2) {
+            player.x = -9.8;
+            player.z = 10.8;
+          }
+        }
+        // Push out of any collider on destination floor
+        const safe = resolveCollisions(player.x, player.z, player.floor);
+        player.x = safe.x;
+        player.z = safe.z;
+
+        playerGroup.position.set(player.x, (player.floor - 1) * FLOOR_H, player.z);
+        nearbyCoreFloor = player.floor;
+        updateFloorVisibility();
+        updatePortalPromptUI();
+        updateLocationLabel();
+      }
+
+      /* =====================================================================
+       * 8. COLLISION DETECTION (NO WALL CLIPPING / NO MAP ESCAPE)
+       * ===================================================================== */
+      function resolveCollisions(nx, nz, floor) {
+        // Campus outer boundaries
+        const minX = floor === 1 ? -43.5 : -29.4;
+        const maxX = floor === 1 ? 43.5 : 28.6;
+        const minZ = floor === 1 ? -24.0 : (floor >= 4 ? -17.6 : -12.4);
+        const maxZ = floor === 1 ? 42.5 : 12.2;
+
+        let x = Math.max(minX, Math.min(maxX, nx));
+        let z = Math.max(minZ, Math.min(maxZ, nz));
+
+        const boxes = floorColliders[floor] || [];
+        const r = PLAYER_RADIUS;
+
+        // Iterative circle-vs-AABB push-out (2 passes for crisp corner sliding)
+        for (let pass = 0; pass < 2; pass++) {
+          for (let i = 0; i < boxes.length; i++) {
+            const b = boxes[i];
+            const closestX = Math.max(b.minX, Math.min(x, b.maxX));
+            const closestZ = Math.max(b.minZ, Math.min(z, b.maxZ));
+            const dx = x - closestX;
+            const dz = z - closestZ;
+            const distSq = dx * dx + dz * dz;
+
+            if (distSq < r * r) {
+              const dist = Math.sqrt(distSq);
+              if (dist > 0.0001) {
+                const overlap = r - dist;
+                x += (dx / dist) * overlap;
+                z += (dz / dist) * overlap;
+              } else {
+                // Inside box center fallback: push out along shortest axis
+                const penL = Math.abs(x - b.minX);
+                const penR = Math.abs(b.maxX - x);
+                const penT = Math.abs(z - b.minZ);
+                const penB = Math.abs(b.maxZ - z);
+                const m = Math.min(penL, penR, penT, penB);
+                if (m === penL) x = b.minX - r;
+                else if (m === penR) x = b.maxX + r;
+                else if (m === penT) z = b.minZ - r;
+                else z = b.maxZ + r;
+              }
+            }
+          }
+        }
+        return { x, z };
+      }
+
+      /* =====================================================================
+       * 9. INPUT HANDLING: PC (WASD/ARROWS/DRAG/WHEEL) + MOBILE (JOYSTICK/TOUCH)
+       * ===================================================================== */
+      const keys = {};
+      window.addEventListener('keydown', (e) => {
+        if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT')) return;
+        const k = e.key.toLowerCase();
+        keys[k] = true;
+        if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
+        if (k >= '1' && k <= '6') setPlayerFloor(Number(k));
+        if (k === 'v') toggleOverviewMode();
+      });
+      window.addEventListener('keyup', (e) => {
+        keys[e.key.toLowerCase()] = false;
+      });
+
+      // Virtual Joystick (Opaque Gray, Multi-touch Safe, Zero Page Scroll)
+      const joyZone = document.getElementById('joystick-zone');
+      const joyBase = document.getElementById('joystick-base');
+      const joyKnob = document.getElementById('joystick-knob');
+      const joyState = { active: false, pointerId: null, vx: 0, vz: 0 };
+      const JOY_MAX_R = 36;
+
+      function updateJoystickFromClient(cx, cy) {
+        const rect = joyBase.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        let dx = cx - centerX;
+        let dy = cy - centerY;
+        const dist = Math.hypot(dx, dy);
+        if (dist > JOY_MAX_R) {
+          dx = (dx / dist) * JOY_MAX_R;
+          dy = (dy / dist) * JOY_MAX_R;
+        }
+        joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+        joyState.vx = dx / JOY_MAX_R;
+        joyState.vz = dy / JOY_MAX_R;
+      }
+
+      joyZone.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        joyState.active = true;
+        joyState.pointerId = e.pointerId;
+        joyZone.classList.add('active');
+        try { joyZone.setPointerCapture(e.pointerId); } catch (_) {}
+        updateJoystickFromClient(e.clientX, e.clientY);
+        isAutoWalking = false;
+      }, { passive: false });
+
+      joyZone.addEventListener('pointermove', (e) => {
+        if (!joyState.active || e.pointerId !== joyState.pointerId) return;
+        e.preventDefault();
+        updateJoystickFromClient(e.clientX, e.clientY);
+      }, { passive: false });
+
+      function endJoystick(e) {
+        if (!joyState.active || (e && e.pointerId !== joyState.pointerId)) return;
+        joyState.active = false;
+        joyState.pointerId = null;
+        joyState.vx = 0;
+        joyState.vz = 0;
+        joyZone.classList.remove('active');
+        joyKnob.style.transform = 'translate(0px, 0px)';
+      }
+      joyZone.addEventListener('pointerup', endJoystick);
+      joyZone.addEventListener('pointercancel', endJoystick);
+
+      // Canvas Pointer Drag (Camera Orbit) + Tap Picking (Select Room / Marker)
+      let dragPointerId = null;
+      let dragStartX = 0, dragStartY = 0;
+      let dragLastX = 0, dragLastY = 0;
+      let dragMoved = false;
+
+      const raycaster = new THREE.Raycaster();
+      const pointerNDC = new THREE.Vector2();
+
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        if (e.pointerId === joyState.pointerId) return;
+        e.preventDefault();
+        dragPointerId = e.pointerId;
+        dragStartX = dragLastX = e.clientX;
+        dragStartY = dragLastY = e.clientY;
+        dragMoved = false;
+        container.classList.add('dragging');
+        try { renderer.domElement.setPointerCapture(e.pointerId); } catch (_) {}
+      }, { passive: false });
+
+      renderer.domElement.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== dragPointerId) return;
+        e.preventDefault();
+        const dx = e.clientX - dragLastX;
+        const dy = e.clientY - dragLastY;
+        dragLastX = e.clientX;
+        dragLastY = e.clientY;
+        if (Math.hypot(e.clientX - dragStartX, e.clientY - dragStartY) > 6) {
+          dragMoved = true;
+        }
+        if (isOverviewMode) {
+          camState.ovYaw -= dx * 0.0065;
+          camState.ovPitch = Math.max(0.28, Math.min(1.38, camState.ovPitch + dy * 0.0055));
+        } else {
+          camState.targetYaw -= dx * 0.0065;
+          camState.targetPitch = Math.max(0.26, Math.min(1.22, camState.targetPitch + dy * 0.0055));
+        }
+      }, { passive: false });
+
+      function endDrag(e) {
+        if (e.pointerId !== dragPointerId) return;
+        dragPointerId = null;
+        container.classList.remove('dragging');
+        if (!dragMoved) {
+          pickFacilityAt(e.clientX, e.clientY);
+        }
+      }
+      renderer.domElement.addEventListener('pointerup', endDrag);
+      renderer.domElement.addEventListener('pointercancel', endDrag);
+
+      renderer.domElement.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        if (isOverviewMode) {
+          camState.ovDist = Math.max(36, Math.min(125, camState.ovDist + e.deltaY * 0.05));
+        } else {
+          camState.targetDist = Math.max(8, Math.min(34, camState.targetDist + e.deltaY * 0.02));
+        }
+      }, { passive: false });
+
+      // Prevent iOS Safari pinch/bounce
+      document.addEventListener('touchmove', (e) => {
+        if (e.target === renderer.domElement || joyZone.contains(e.target)) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+
+      function pickFacilityAt(clientX, clientY) {
+        pointerNDC.x = (clientX / window.innerWidth) * 2 - 1;
+        pointerNDC.y = -(clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, camera);
+        const visiblePickables = pickableMeshes.filter(m => {
+          if (!isOverviewMode && m.userData.floor !== currentFloor) return false;
+          let p = m;
+          while (p) { if (!p.visible) return false; p = p.parent; }
+          return true;
+        });
+        const hits = raycaster.intersectObjects(visiblePickables, false);
+        if (hits.length > 0) {
+          const rid = hits[0].object.userData.roomId;
+          const room = ROOMS.find(r => r.id === rid);
+          if (room) openFacilityCard(room);
+        }
+      }
+
+      /* =====================================================================
+       * 10. UI LOGIC: SEARCH, ROUTE PLANNER, FACILITY CARD & PROXIMITY
+       * ===================================================================== */
+      const searchInput = document.getElementById('search-input');
+      const searchClear = document.getElementById('search-clear');
+      const searchResults = document.getElementById('search-results');
+      const routePanel = document.getElementById('route-panel');
+      const routeStartSel = document.getElementById('route-start');
+      const routeEndSel = document.getElementById('route-end');
+      const routeStatus = document.getElementById('route-status');
+      const facilityCard = document.getElementById('facility-card');
+      const proximityToast = document.getElementById('proximity-toast');
+      const portalPrompt = document.getElementById('portal-prompt');
+
+      let activeCategoryFilter = null;
+      let selectedRoom = null;
+      let nearbyRoom = null;
+      let nearbyCore = null;
+      let nearbyCoreFloor = 1;
+
+      // Populate Route Start & End Selects (Exclude stairs, include current position!)
+      function populateRouteSelects() {
+        routeStartSel.innerHTML = '<option value="__current__">📍 현재 내 위치</option>';
+        routeEndSel.innerHTML = '<option value="">목적지 선택...</option>';
+
+        const sorted = [...ROOMS].sort((a, b) => {
+          if (a.outdoor !== b.outdoor) return a.outdoor ? -1 : 1;
+          if (a.floor !== b.floor) return a.floor - b.floor;
+          return a.name.localeCompare(b.name, 'ko');
+        });
+
+        sorted.forEach(r => {
+          const label = r.outdoor ? `[외부] ${r.name}` : `[${r.floor}층] ${r.name}`;
+          const opt1 = document.createElement('option');
+          opt1.value = r.id;
+          opt1.textContent = label;
+          routeStartSel.appendChild(opt1);
+
+          const opt2 = document.createElement('option');
+          opt2.value = r.id;
+          opt2.textContent = label;
+          routeEndSel.appendChild(opt2);
+        });
+        routeEndSel.value = 'f2_cafeteria';
+      }
+      populateRouteSelects();
+
+      function renderSearchResults() {
+        const q = searchInput.value.trim().toLowerCase();
+        searchClear.classList.toggle('visible', q.length > 0);
+
+        if (!q && !activeCategoryFilter) {
+          searchResults.classList.remove('open');
+          return;
+        }
+
+        const matches = ROOMS.filter(r => {
+          if (activeCategoryFilter && activeCategoryFilter !== 'all' && r.cat !== activeCategoryFilter) return false;
+          if (!q) return true;
+          // Exclude stairs (계단) from facility search targets
+          if (q.includes('계단')) return false;
+          const hay = `${r.name} ${r.short} ${r.floor}층 ${CATEGORIES[r.cat].label}`.toLowerCase();
+          return hay.includes(q);
+        }).slice(0, 35);
+
+        searchResults.innerHTML = '';
+        if (matches.length === 0) {
+          const msg = q.includes('계단') ? '계단은 주요 시설 검색에서 제외됩니다.' : '검색 결과가 없습니다.';
+          searchResults.innerHTML = `<div style="padding:14px;text-align:center;font-size:12.5px;color:#64748B;">${msg}</div>`;
+        } else {
+          matches.forEach(r => {
+            const cat = CATEGORIES[r.cat];
+            const item = document.createElement('div');
+            item.className = 'result-item';
+            item.innerHTML = `
+              <div class="result-left">
+                <div class="result-icon" style="background:${cat.hex}">${r.icon}</div>
+                <div style="min-width:0">
+                  <div class="result-name">${r.name}</div>
+                  <div class="result-meta">${r.outdoor ? '1층 외부' : r.floor + '층'} · ${cat.label}</div>
+                </div>
+              </div>
+              <button class="result-go">길안내</button>
+            `;
+            item.addEventListener('click', (e) => {
+              if (e.target.classList.contains('result-go')) {
+                e.stopPropagation();
+                startNavigation('__current__', r.id);
+                searchResults.classList.remove('open');
+              } else {
+                openFacilityCard(r);
+                focusRoom(r);
+                searchResults.classList.remove('open');
+              }
+            });
+            searchResults.appendChild(item);
+          });
+        }
+        searchResults.classList.add('open');
+      }
+
+      searchInput.addEventListener('input', renderSearchResults);
+      searchInput.addEventListener('focus', () => {
+        if (searchInput.value.trim() || activeCategoryFilter) renderSearchResults();
+      });
+      searchClear.addEventListener('click', () => {
+        searchInput.value = '';
+        activeCategoryFilter = null;
+        document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+        searchResults.classList.remove('open');
+        searchClear.classList.remove('visible');
+      });
+
+      document.querySelectorAll('.chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          const filter = chip.dataset.filter;
+          if (activeCategoryFilter === filter) {
+            activeCategoryFilter = null;
+            chip.classList.remove('active');
+          } else {
+            activeCategoryFilter = filter;
+            document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+            chip.classList.add('active');
+          }
+          renderSearchResults();
+        });
+      });
+
+      function focusRoom(room) {
+        if (!isOverviewMode && currentFloor !== room.floor) {
+          currentFloor = room.floor;
+          updateFloorVisibility();
+        }
+      }
+
+      function openFacilityCard(room) {
+        selectedRoom = room;
+        const cat = CATEGORIES[room.cat];
+        document.getElementById('fac-icon').textContent = room.icon;
+        document.getElementById('fac-icon').style.background = cat.hex;
+        document.getElementById('fac-floor').textContent = room.outdoor ? '캠퍼스 외부' : `${room.floor}층`;
+        document.getElementById('fac-cat').textContent = cat.label;
+        document.getElementById('fac-name').textContent = room.name;
+        document.getElementById('fac-desc').textContent = room.desc;
+        facilityCard.classList.add('open');
+      }
+
+      document.getElementById('fac-close').addEventListener('click', () => {
+        facilityCard.classList.remove('open');
+        selectedRoom = null;
+      });
+
+      document.getElementById('fac-btn-nav').addEventListener('click', () => {
+        if (!selectedRoom) return;
+        startNavigation('__current__', selectedRoom.id);
+        facilityCard.classList.remove('open');
+      });
+
+      document.getElementById('fac-btn-start').addEventListener('click', () => {
+        if (!selectedRoom) return;
+        routeStartSel.value = selectedRoom.id;
+        routePanel.classList.add('open');
+        document.getElementById('btn-toggle-route').classList.add('active');
+        facilityCard.classList.remove('open');
+      });
+
+      document.getElementById('fac-btn-tp').addEventListener('click', () => {
+        if (!selectedRoom) return;
+        const entry = getRoomEntryPoint(selectedRoom);
+        isAutoWalking = false;
+        player.x = entry.x;
+        player.z = entry.z;
+        setPlayerFloor(selectedRoom.floor, true);
+        facilityCard.classList.remove('open');
+      });
+
+      // Start Navigation (Current Pos or Chosen Start -> Chosen End)
+      function startNavigation(startId, endId) {
+        if (!endId) return;
+        const endRoom = ROOMS.find(r => r.id === endId);
+        if (!endRoom) return;
+
+        let startNodeId, startLabel, startPt;
+        if (startId === '__current__') {
+          startNodeId = findNearestGraphNode(player.x, player.z, player.floor);
+          startLabel = `현재 위치(${player.floor}층)`;
+          startPt = { x: player.x, z: player.z, floor: player.floor };
+        } else {
+          const startRoom = ROOMS.find(r => r.id === startId);
+          if (!startRoom) return;
+          startNodeId = `room_${startRoom.id}`;
+          startLabel = startRoom.short;
+          const e = getRoomEntryPoint(startRoom);
+          startPt = { x: e.x, z: e.z, floor: startRoom.floor };
+          // Move player to selected start point so they can walk from there!
+          player.x = startPt.x;
+          player.z = startPt.z;
+          setPlayerFloor(startPt.floor, true);
+        }
+
+        const endNodeId = `room_${endRoom.id}`;
+        const rawPath = computeShortestPath(startNodeId, endNodeId);
+        if (!rawPath) return;
+
+        const points = [startPt, ...rawPath];
+        renderRoute3D(points);
+
+        // Compute total distance & floor summary
+        let totalDist = 0;
+        const floorSeq = [points[0].floor];
+        for (let i = 0; i < points.length - 1; i++) {
+          totalDist += Math.hypot(points[i + 1].x - points[i].x, points[i + 1].z - points[i].z);
+          if (points[i + 1].floor !== floorSeq[floorSeq.length - 1]) {
+            floorSeq.push(points[i + 1].floor);
+            totalDist += 9; // stairs/elevator equivalent
+          }
+        }
+        const meters = Math.max(5, Math.round(totalDist * 1.1));
+        const mins = Math.max(1, Math.ceil(meters / 65));
+        const floorSummary = floorSeq.length > 1 ? `${floorSeq[0]}층 → 승강기/계단 → ${floorSeq[floorSeq.length - 1]}층` : `${floorSeq[0]}층 동일 층 이동`;
+
+        activeRoute = { points, startId, endId, startLabel, endLabel: endRoom.short };
+        document.getElementById('route-title').textContent = `${startLabel} → ${endRoom.name}`;
+        document.getElementById('route-meta').textContent = `약 ${meters}m (도보 ${mins}분) · ${floorSummary}`;
+        routeStatus.classList.add('active');
+        routeStartSel.value = startId;
+        routeEndSel.value = endId;
+
+        isAutoWalking = false;
+        document.getElementById('btn-autowalk').textContent = '🚶 경로 따라 걷기';
+        updateFloorVisibility();
+      }
+
+      // Route Panel & Buttons
+      document.getElementById('btn-toggle-route').addEventListener('click', () => {
+        const open = routePanel.classList.toggle('open');
+        document.getElementById('btn-toggle-route').classList.toggle('active', open);
+      });
+      document.getElementById('btn-toggle-legend').addEventListener('click', () => {
+        const open = document.getElementById('legend-card').classList.toggle('open');
+        document.getElementById('btn-toggle-legend').classList.toggle('active', open);
+      });
+      document.getElementById('btn-swap-route').addEventListener('click', () => {
+        const s = routeStartSel.value, e = routeEndSel.value;
+        if (s !== '__current__' && e) {
+          routeStartSel.value = e;
+          routeEndSel.value = s;
+        }
+      });
+      document.getElementById('btn-find-route').addEventListener('click', () => {
+        startNavigation(routeStartSel.value, routeEndSel.value);
+      });
+      function stopRoute() {
+        activeRoute = null;
+        isAutoWalking = false;
+        clearRouteVisuals();
+        routeStatus.classList.remove('active');
+        updateFloorVisibility();
+      }
+      document.getElementById('btn-clear-route').addEventListener('click', stopRoute);
+      document.getElementById('btn-stop-route').addEventListener('click', stopRoute);
+
+      document.getElementById('btn-autowalk').addEventListener('click', () => {
+        if (!activeRoute) return;
+        isOverviewMode = false;
+        isAutoWalking = !isAutoWalking;
+        if (isAutoWalking) {
+          autoWalkIndex = 1;
+          setPlayerFloor(activeRoute.points[0].floor, true);
+          player.x = activeRoute.points[0].x;
+          player.z = activeRoute.points[0].z;
+          document.getElementById('btn-autowalk').textContent = '⏸️ 걷기 일시정지';
+        } else {
+          document.getElementById('btn-autowalk').textContent = '🚶 경로 따라 걷기';
+        }
+      });
+
+      document.getElementById('btn-route-overview').addEventListener('click', () => {
+        toggleOverviewMode();
+      });
+
+      // Floor Buttons & View Mode Toggle
+      document.querySelectorAll('.floor-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          isAutoWalking = false;
+          setPlayerFloor(Number(btn.dataset.floor), true);
+        });
+      });
+
+      function toggleOverviewMode() {
+        isOverviewMode = !isOverviewMode;
+        updateFloorVisibility();
+      }
+      document.getElementById('btn-view-mode').addEventListener('click', toggleOverviewMode);
+
+      // Camera Control Buttons
+      document.getElementById('btn-cam-left').addEventListener('click', () => {
+        if (isOverviewMode) camState.ovYaw += 0.45;
+        else camState.targetYaw += 0.45;
+      });
+      document.getElementById('btn-cam-right').addEventListener('click', () => {
+        if (isOverviewMode) camState.ovYaw -= 0.45;
+        else camState.targetYaw -= 0.45;
+      });
+      document.getElementById('btn-cam-reset').addEventListener('click', () => {
+        isOverviewMode = false;
+        camState.targetYaw = player.facing - Math.PI;
+        camState.targetPitch = 0.62;
+        camState.targetDist = 17.5;
+        updateFloorVisibility();
+      });
+      document.getElementById('btn-toggle-joy').addEventListener('click', () => {
+        const isShown = getComputedStyle(joyZone).display !== 'none';
+        joyZone.style.display = isShown ? 'none' : 'flex';
+      });
+
+      // Portal Up/Down buttons
+      document.getElementById('portal-up').addEventListener('click', () => {
+        if (player.floor < 6) setPlayerFloor(player.floor + 1, true, nearbyCore);
+      });
+      document.getElementById('portal-down').addEventListener('click', () => {
+        if (player.floor > 1) setPlayerFloor(player.floor - 1, true, nearbyCore);
+      });
+
+      // Proximity Toast Tap -> Open Facility Card
+      proximityToast.addEventListener('click', () => {
+        if (nearbyRoom) openFacilityCard(nearbyRoom);
+      });
+
+      function updateLocationLabel() {
+        let area = '본관 복도';
+        if (player.floor === 1 && player.z > 13.5) area = '야외 캠퍼스';
+        if (nearbyRoom) area = nearbyRoom.name;
+        document.getElementById('loc-pill-text').textContent = `${player.floor}층 · ${area}`;
+      }
+
+      /* =====================================================================
+       * 11. MAIN ANIMATION LOOP (MOVEMENT, PROXIMITY, CAMERA, ROUTE FX)
+       * ===================================================================== */
+      const clock = new THREE.Clock();
+      let elapsed = 0;
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        elapsed += dt;
+
+        // Keyboard camera rotation (Q / E)
+        if (keys['q']) {
+          if (isOverviewMode) camState.ovYaw += 1.6 * dt;
+          else camState.targetYaw += 1.6 * dt;
+        }
+        if (keys['e']) {
+          if (isOverviewMode) camState.ovYaw -= 1.6 * dt;
+          else camState.targetYaw -= 1.6 * dt;
+        }
+
+        // Gather manual movement input (WASD + Arrows + Virtual Joystick)
+        let inputX = 0, inputZ = 0;
+        if (keys['w'] || keys['arrowup']) inputZ -= 1;
+        if (keys['s'] || keys['arrowdown']) inputZ += 1;
+        if (keys['a'] || keys['arrowleft']) inputX -= 1;
+        if (keys['d'] || keys['arrowright']) inputX += 1;
+
+        if (joyState.active && (Math.abs(joyState.vx) > 0.08 || Math.abs(joyState.vz) > 0.08)) {
+          inputX = joyState.vx;
+          inputZ = joyState.vz;
+        }
+
+        let isMoving = false;
+
+        if (Math.hypot(inputX, inputZ) > 0.08) {
+          isAutoWalking = false;
+          document.getElementById('btn-autowalk').textContent = '🚶 경로 따라 걷기';
+          if (isOverviewMode) {
+            isOverviewMode = false;
+            updateFloorVisibility();
+          }
+
+          const len = Math.min(1, Math.hypot(inputX, inputZ));
+          const nxIn = inputX / Math.hypot(inputX, inputZ);
+          const nzIn = inputZ / Math.hypot(inputX, inputZ);
+
+          // Rotate movement vector by camera yaw
+          const sinY = Math.sin(camState.yaw);
+          const cosY = Math.cos(camState.yaw);
+          const worldDx = nxIn * cosY + nzIn * sinY;
+          const worldDz = -nxIn * sinY + nzIn * cosY;
+
+          const speed = PLAYER_SPEED * len * dt;
+          const resolved = resolveCollisions(player.x + worldDx * speed, player.z + worldDz * speed, player.floor);
+          player.x = resolved.x;
+          player.z = resolved.z;
+
+          // Smooth character facing
+          const targetAngle = Math.atan2(worldDx, worldDz);
+          let diff = targetAngle - player.facing;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          player.facing += diff * Math.min(1, dt * 12);
+          isMoving = true;
+        } else if (isAutoWalking && activeRoute && autoWalkIndex < activeRoute.points.length) {
+          // Guided Auto-Walk along shortest route!
+          const targetPt = activeRoute.points[autoWalkIndex];
+          if (targetPt.floor !== player.floor) {
+            setPlayerFloor(targetPt.floor, true);
+            player.x = targetPt.x;
+            player.z = targetPt.z;
+            autoWalkIndex++;
+          } else {
+            const dx = targetPt.x - player.x;
+            const dz = targetPt.z - player.z;
+            const dist = Math.hypot(dx, dz);
+            const step = PLAYER_SPEED * 0.85 * dt;
+            if (dist <= step + 0.25) {
+              player.x = targetPt.x;
+              player.z = targetPt.z;
+              autoWalkIndex++;
+              if (autoWalkIndex >= activeRoute.points.length) {
+                isAutoWalking = false;
+                document.getElementById('btn-autowalk').textContent = '✅ 목적지 도착!';
+              }
+            } else {
+              player.x += (dx / dist) * step;
+              player.z += (dz / dist) * step;
+              const targetAngle = Math.atan2(dx, dz);
+              let diff = targetAngle - player.facing;
+              while (diff > Math.PI) diff -= Math.PI * 2;
+              while (diff < -Math.PI) diff += Math.PI * 2;
+              player.facing += diff * Math.min(1, dt * 10);
+              isMoving = true;
+            }
+          }
+        }
+
+        // Update avatar transform & subtle walk cycle
+        const baseY = (player.floor - 1) * FLOOR_H;
+        playerGroup.position.set(player.x, baseY, player.z);
+        avatar.rotation.y = player.facing;
+
+        if (isMoving) {
+          player.walkPhase += dt * 11.5;
+          const swing = Math.sin(player.walkPhase) * 0.55;
+          legL.rotation.x = swing;
+          legR.rotation.x = -swing;
+          armL.rotation.x = -swing * 0.8;
+          armR.rotation.x = swing * 0.8;
+          avatar.position.y = Math.abs(Math.sin(player.walkPhase)) * 0.12;
+        } else {
+          legL.rotation.x *= 0.82;
+          legR.rotation.x *= 0.82;
+          armL.rotation.x *= 0.82;
+          armR.rotation.x *= 0.82;
+          avatar.position.y *= 0.82;
+        }
+
+        // Player ring gentle pulse
+        const pulse = 1 + Math.sin(elapsed * 3.2) * 0.08;
+        playerRing.scale.set(pulse, pulse, 1);
+
+        // Proximity detection (Pokemon GO-style facility discovery!)
+        let closestRoom = null, closestDist = 4.6;
+        for (let i = 0; i < ROOMS.length; i++) {
+          const r = ROOMS[i];
+          if (r.floor !== player.floor) continue;
+          const entry = getRoomEntryPoint(r);
+          const dEntry = Math.hypot(player.x - entry.x, player.z - entry.z);
+          const dCenter = Math.hypot(player.x - r.x, player.z - r.z);
+          const dMin = Math.min(dEntry, dCenter);
+          const thresh = r.outdoor ? 6.5 : 3.8;
+          if (dMin < thresh && dMin < closestDist) {
+            closestDist = dMin;
+            closestRoom = r;
+          }
+        }
+        if (closestRoom !== nearbyRoom) {
+          nearbyRoom = closestRoom;
+          if (nearbyRoom && !facilityCard.classList.contains('open')) {
+            document.getElementById('proximity-text').textContent = `${nearbyRoom.icon} ${nearbyRoom.name} · 눌러서 정보 보기`;
+            proximityToast.classList.add('visible');
+          } else {
+            proximityToast.classList.remove('visible');
+          }
+          updateLocationLabel();
+        }
+
+        // Check proximity to Elevator / Stairs for smooth floor switching
+        let foundCore = null;
+        for (const c of CORES) {
+          if (Math.hypot(player.x - c.exitX, player.z - (c.exitZ - 0.6)) < 2.4) {
+            foundCore = c;
+            break;
+          }
+        }
+        if (foundCore !== nearbyCore || nearbyCoreFloor !== player.floor) {
+          nearbyCore = foundCore;
+          nearbyCoreFloor = player.floor;
+          updatePortalPromptUI();
+        }
+
+        // Animate route chevrons & floating end pin
+        for (let i = 0; i < routeAnimArrows.length; i++) {
+          const cone = routeAnimArrows[i];
+          const t = (cone.userData.phase + elapsed * 0.45) % 1;
+          cone.position.lerpVectors(cone.userData.p1, cone.userData.p2, t);
+          cone.position.y += 0.28;
+          cone.lookAt(cone.userData.p2.x, cone.position.y, cone.userData.p2.z);
+          cone.rotateX(Math.PI / 2);
+        }
+        routeGroup.children.forEach(c => {
+          if (c.userData.isEndPin) {
+            c.rotation.y = elapsed * 2.2;
+          }
+        });
+
+        // Subtle bobbing on selected or nearby room marker
+        Object.entries(roomVisuals).forEach(([rid, vis]) => {
+          const isFocus = (selectedRoom && selectedRoom.id === rid) || (nearbyRoom && nearbyRoom.id === rid);
+          if (vis.sprite && vis.sprite.visible) {
+            vis.sprite.position.y = vis.baseY + (isFocus ? Math.sin(elapsed * 5) * 0.22 + 0.2 : 0);
+          }
+          if (vis.ring) {
+            const s = isFocus ? 1.25 + Math.sin(elapsed * 5) * 0.15 : 1.0;
+            vis.ring.scale.set(s, s, 1);
+          }
+        });
+
+        // Smooth Camera Follow / Overview Orbit
+        if (isOverviewMode) {
+          const ox = camState.ovTarget.x + Math.sin(camState.ovYaw) * Math.cos(camState.ovPitch) * camState.ovDist;
+          const oy = camState.ovTarget.y + Math.sin(camState.ovPitch) * camState.ovDist;
+          const oz = camState.ovTarget.z + Math.cos(camState.ovYaw) * Math.cos(camState.ovPitch) * camState.ovDist;
+          camera.position.lerp(new THREE.Vector3(ox, oy, oz), Math.min(1, dt * 7));
+          camLookPos.lerp(camState.ovTarget, Math.min(1, dt * 7));
+          camera.lookAt(camLookPos);
+        } else {
+          camState.yaw += (camState.targetYaw - camState.yaw) * Math.min(1, dt * 10);
+          camState.pitch += (camState.targetPitch - camState.pitch) * Math.min(1, dt * 10);
+          camState.dist += (camState.targetDist - camState.dist) * Math.min(1, dt * 10);
+
+          const desiredTarget = new THREE.Vector3(player.x, baseY + 1.8, player.z);
+          camLookPos.lerp(desiredTarget, Math.min(1, dt * 9));
+
+          const cx = camLookPos.x + Math.sin(camState.yaw) * Math.cos(camState.pitch) * camState.dist;
+          const cy = camLookPos.y + Math.sin(camState.pitch) * camState.dist;
+          const cz = camLookPos.z + Math.cos(camState.yaw) * Math.cos(camState.pitch) * camState.dist;
+          camera.position.lerp(new THREE.Vector3(cx, cy, cz), Math.min(1, dt * 9));
+          camera.lookAt(camLookPos);
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      // Handle Window Resize
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // Initial Setup & Start Loop
+      updateFloorVisibility();
+      updateLocationLabel();
+
+      // Snap camera on first frame
+      camera.position.set(player.x, 12, player.z + 15);
+      camera.lookAt(player.x, 1.8, player.z);
+      animate();
+
+      // Hide loading overlay
+      setTimeout(() => {
+        document.getElementById('loading-screen').classList.add('hidden');
+      }, 320);
+    };
+  </script>
+</body>
+</html>
